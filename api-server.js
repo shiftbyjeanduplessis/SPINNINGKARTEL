@@ -1426,7 +1426,7 @@ async function confirmDecemberRota() {
       await client.query(`INSERT INTO sk_instructor_rota(service_date,start_time,instructor_id,note,updated_at,confirmed_at)
         VALUES($1,$2,$3,NULL,now(),now())
         ON CONFLICT(service_date,start_time) DO UPDATE SET instructor_id=EXCLUDED.instructor_id,note=NULL,updated_at=now(),confirmed_at=now()
-        WHERE sk_instructor_rota.confirmed_at IS NULL OR sk_instructor_rota.instructor_id IS NULL`,[date,time,id]);
+        WHERE sk_instructor_rota.instructor_id IS DISTINCT FROM EXCLUDED.instructor_id OR sk_instructor_rota.confirmed_at IS NULL`,[date,time,id]);
     }
     await client.query('COMMIT');
     console.log('DECEMBER_ROTA_CONFIRMED', DECEMBER_ROTA.length);
