@@ -62,7 +62,7 @@
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
         <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
         <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
-      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly booked sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink monthly booked value and booking count, verified from reports on 28 November 2026. Snapshot figures, not live collections or confirmed cash turnover. Future months await verified reports.</p></section>
+      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly turnover &amp; bookings</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
 <section class="panel" id="businessPerformance" aria-label="Business performance">
 <style>
 #businessPerformance .bp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}
@@ -267,24 +267,24 @@
 
 <div id="toast" class="toast"></div>
 <script src="config.js?v=20261029-16bikes"></script>
-<script src="management.js?v=20261128-turnover-above"></script>
+<script src="management.js?v=20261202-net-sales"></script>
 <script>
 (function(){
 const el=id=>document.getElementById(id), opening="2026-10-04";
-let rows=[], payroll=[], loaded=false;
+let rows=[], months=[], payroll=[], loaded=false;
 const fmt=n=>Number(n).toLocaleString("en-ZA"), rand=n=>"R"+fmt(n);
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 const count=w=>Number(w.bookings||0);
 const growth=(n,p)=>p>0?((n-p)/p*100).toFixed(1)+"%":"—";
 function renderLeadMonths(){
- const verified={"2026-10":{bookings:634,value:50820},"2026-11":{bookings:652,value:50330}};
+ const verified=Object.fromEntries(months.map(m=>[m.month,{bookings:m.bookings,value:m.income}]));
  const keys=["2026-10","2026-11","2026-12","2027-01"];
- const max=Math.max(1,...Object.values(verified).map(m=>m.value));
+ const max=Math.max(1,...Object.values(verified).map(m=>m.value??0));
  const chart=el("monthlyLeadChart");
  chart.style.cssText="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;overflow:visible";
  chart.innerHTML=keys.map(k=>{
    const m=verified[k],label=new Date(k+"-01T12:00:00Z").toLocaleDateString("en-ZA",{month:"short",year:"2-digit",timeZone:"UTC"});
-   return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0"><strong style="font-size:clamp(11px,2vw,18px);white-space:nowrap">'+(m?rand(m.value):"R —")+'</strong><div class="week-bar-track" style="height:180px;width:70%;max-width:100px;position:relative"><div class="week-bar-fill" style="height:'+(m?Math.round(m.value/max*100):0)+'%"></div></div><strong>'+label+'</strong><span style="font-size:11px;text-align:center">'+(m?fmt(m.bookings)+' bookings':"Awaiting report")+'</span></div>';
+   return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0"><strong style="font-size:clamp(11px,2vw,18px);white-space:nowrap">'+(m?.value!=null?rand(m.value):"R —")+'</strong><div class="week-bar-track" style="height:180px;width:70%;max-width:100px;position:relative"><div class="week-bar-fill" style="height:'+(m?.value!=null?Math.max(0,Math.round(m.value/max*100)):0)+'%"></div></div><strong>'+label+'</strong><span style="font-size:11px;text-align:center">'+(m?fmt(m.bookings)+' bookings':"Awaiting report")+'</span></div>';
  }).join("");
 }
 function renderMonthly(){
@@ -295,10 +295,10 @@ function renderMonthly(){
  for(let ws=start;ws<=last;ws=addDays(ws,7)){
  const from=ws<first?first:ws,end=addDays(ws,6),to=end>last?last:end,w=rows.find(x=>x.week_start===ws);
  const n=w?sum((w.classes||[]).filter(c=>c.date>=from&&c.date<=to),c=>Number(c.booked||0)):null;
- if(n!==null)total+=n; const inc=w?.income==null?null:sum((w.income_days||[]).filter(c=>c.date>=from&&c.date<=to),c=>Number(c.income));if(inc!==null)totalIncome+=inc;
+ if(n!==null)total+=n; const inc=from===ws&&to===end?w?.income??null:null;if(inc!==null)totalIncome+=inc;
  html+='<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #8884"><strong>'+shortWeekLabel(from)+' – '+shortWeekLabel(to)+'</strong><span>'+(n===null?'—':fmt(n))+'</span><span>'+(inc===null?"—":rand(inc))+'</span></div>';
  }
- el("bpMonthly").innerHTML='<h3>Monthly bookings &amp; income</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+fmt(total)+'</strong><strong>'+(rows.some(w=>w.income!=null)?rand(totalIncome):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Recorded paid booking amounts by class date; package sales excluded.</p>';
+ el("bpMonthly").innerHTML='<h3>Monthly bookings &amp; income</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+fmt(total)+'</strong><strong>'+(months.find(m=>m.month===month)?.income!=null?rand(months.find(m=>m.month===month).income):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Net sales by payment date; partial weeks spanning months show a dash, monthly totals are queried directly.</p>';
 }
 function render(){
  renderMonthly();
@@ -309,7 +309,7 @@ function render(){
  const booked=sum(classes,c=>Number(c.booked||0));
  const pay=payroll.filter(p=>period==="all"||period==="month"?period==="all"||p.week_start.slice(0,7)===now.slice(0,7):selected.some(w=>addDays(w.week_start,1)===p.week_start));
  const cost=sum(pay,p=>Number(p.total||0));
- const cards=[["Recorded booking income",rows.some(w=>w.income!=null)?rand(sum(selected.flatMap(w=>w.income_days||[]).filter(c=>period!=="month"||c.date.slice(0,7)===now.slice(0,7)),c=>Number(c.income))):"—","By class date; excludes package sales"],["Booked seats",fmt(booked),"Scheduled demand, not paid bookings"],["Instructor costs",period==="month"?"See payroll":pay.length?rand(cost):"—","Closed attendance only"],["After instructor costs","Unavailable","Requires actual turnover"],["Bookings since opening",fmt(sum(past,count)),"Excludes future weeks"],["Week-on-week growth",growth(count(past.find(w=>w.week_start===current)||{}),count(past.find(w=>w.week_start===addDays(current,-7))||{})),"Current week vs previous full week"]];
+ const cards=[["Net sales",period==="month"?(months.find(m=>m.month===now.slice(0,7))?.income!=null?rand(months.find(m=>m.month===now.slice(0,7)).income):"—"):(selected.length&&selected.every(w=>w.income!=null)?rand(sum(selected,w=>w.income)):"—"),"By payment date; includes packages and recorded refunds"],["Booked seats",fmt(booked),"Scheduled demand, not paid bookings"],["Instructor costs",period==="month"?"See payroll":pay.length?rand(cost):"—","Closed attendance only"],["After instructor costs","Unavailable","Requires actual turnover"],["Bookings since opening",fmt(sum(past,count)),"Excludes future weeks"],["Week-on-week growth",growth(count(past.find(w=>w.week_start===current)||{}),count(past.find(w=>w.week_start===addDays(current,-7))||{})),"Current week vs previous full week"]];
  el("bpCards").innerHTML=cards.map(c=>"<article><small>"+c[0]+"</small><strong>"+c[1]+"</strong><small>"+c[2]+"</small></article>").join("");
  const max=Math.max(1,...past.map(count));
  el("bpBars").innerHTML=past.slice(-12).map(w=>'<div class="bp-row"><span>'+shortWeekLabel(addDays(w.week_start,6))+'</span><div class="bp-track"><div class="bp-fill" style="width:'+Math.min(100,count(w)/max*100)+'%"></div></div><strong>'+fmt(count(w))+'</strong></div>').join("");
@@ -320,10 +320,10 @@ function render(){
  }
  async function load(){
  el("bpStatus").textContent="Refreshing…";el("bpExport").disabled=true;
- try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent="Bookings refreshed "+new Date().toLocaleTimeString("en-ZA")+" · recorded booking payments";el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
+ try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);months=b.months||[];try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent="Bookings refreshed "+new Date().toLocaleTimeString("en-ZA")+" · Booklink net sales";el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
  }
  el("bpMonth").value=today().slice(0,7);el("bpMonth").onchange=()=>{if(loaded)renderMonthly();};el("bpPeriod").onchange=()=>{if(loaded)render();};el("bpRefresh").onclick=load;
- el("bpExport").onclick=()=>{const lines=["week_start,week_end,booked_seats,recorded_booking_income_zar",...rows.filter(w=>w.week_start<=currentBookingWeek()).map(w=>[w.week_start,addDays(w.week_start,6),count(w),w.income??""].join(","))];const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="spinning-kartel-weekly.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ el("bpExport").onclick=()=>{const lines=["week_start,week_end,booked_seats,booklink_net_sales_zar",...rows.filter(w=>w.week_start<=currentBookingWeek()).map(w=>[w.week_start,addDays(w.week_start,6),count(w),w.income??""].join(","))];const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="spinning-kartel-weekly.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  if(TOKEN)load();
 })();
 </script>
