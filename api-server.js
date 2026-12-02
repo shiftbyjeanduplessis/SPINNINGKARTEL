@@ -38,6 +38,23 @@ async function getSalesPeriod(from,to) {
   return value;
 }
 
+
+/* Read-only financial contract check. No customer records, credentials or payment references in logs. */
+async function checkSalesContract() {
+  if (!BOOKLINK_API_KEY) return;
+  const from='2026-11-23', to='2026-11-30';
+  const url=new URL('https://api.booklink.co.za/report/sales');
+  url.searchParams.set('from',from+'T00:00:00+02:00');
+  url.searchParams.set('to',to+'T00:00:00+02:00');
+  const response=await fetch(url,{headers:{Authorization:'Bearer '+BOOKLINK_API_KEY},signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  const totals=data.totals||data.summary||{};
+  const aggregate=Object.fromEntries(Object.entries(totals).filter(([key,v])=>/^[a-z_]{1,64}$/i.test(key)&&typeof v==='number'&&Number.isFinite(v)));
+  const arrays=Object.entries(data).filter(([key,v])=>Array.isArray(v)).map(([key,v])=>({key,count:v.length,fields:v.length&&v[0]&&typeof v[0]==='object'?Object.keys(v[0]):[]}));
+  console.log('BOOKLINK_SALES_CONTRACT '+JSON.stringify({from,to,topLevelFields:Object.keys(data),totalsFields:Object.keys(totals),aggregate,arrays}));
+}
+
 let booklinkFeedCache = null;
 let booklinkFeedPending = null;
 
@@ -1461,4 +1478,4 @@ confirmDecemberRota()
   .then(() => syncSaturdayTenRemoval())
   .then(() => rebuildBooklinkSessionCounts())
   .catch(e => console.error('BOOKLINK_COUNT_REBUILD_ERROR', e))
-  .finally(() => server.listen(PORT, '0.0.0.0', () => console.log('Spinning Kartel API listening on ' + PORT)));
+  .finally(() => server.listen(PORT, '0.0.0.0', () => { console.log('Spinning Kartel API listening on ' + PORT); checkSalesContract().catch(e=>console.error('BOOKLINK_SALES_CONTRACT_ERROR',e.message)); }));
