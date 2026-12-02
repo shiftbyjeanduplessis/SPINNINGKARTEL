@@ -13,6 +13,31 @@ const BOOKLINK_SERVICE_ID = String(process.env.BOOKLINK_SERVICE_ID || '');
 const BOOKLINK_API_KEY = String(process.env.BOOKLINK_API_KEY || '');
 const BOOKLINK_FEED_URL = 'https://api.booklink.co.za/session/feed';
 const BOOKLINK_FEED_CACHE_MS = 2 * 60 * 1000;
+
+const salesCache = new Map();
+async function getSalesPeriod(from,to) {
+  if (!BOOKLINK_API_KEY) throw new Error('Missing Booklink API key');
+  const key=from+'|'+to;
+  const cached=salesCache.get(key);
+  if(cached && Date.now()-cached.at<120000) return cached.value;
+  const url=new URL('https://api.booklink.co.za/report/sales');
+  url.searchParams.set('from',from+'T00:00:00+02:00');
+  url.searchParams.set('to',to+'T00:00:00+02:00');
+  const res=await fetch(url,{headers:{Authorization:'Bearer '+BOOKLINK_API_KEY},signal:AbortSignal.timeout(12000)});
+  if(!res.ok) throw new Error('Sales API HTTP '+res.status);
+  const p=await res.json();
+  const t=p.totals||p.summary||p;
+  const raw=t.net_total_cents??t.net_cents??t.net_amount_cents??t.total_net_cents;
+  const decimal=t.net_total??t.net_amount??t.net;
+  let value;
+  if(raw!=null && /^-?\d+$/.test(String(raw))) value=Number(raw)/100;
+  else if(decimal!=null && /^-?\d+(\.\d{1,2})?$/.test(String(decimal))) value=Number(decimal);
+  else throw new Error('Unrecognized sales totals schema: '+Object.keys(t).join(','));
+  if(!Number.isFinite(value)) throw new Error('Invalid sales total');
+  salesCache.set(key,{at:Date.now(),value});
+  return value;
+}
+
 let booklinkFeedCache = null;
 let booklinkFeedPending = null;
 
@@ -927,29 +952,25 @@ async function handler(req, res) {
         w.bookings+=item.booked;
         w.classes.push(item);
       }
-      const financial=await pool.query(`
-        WITH latest AS (
-          SELECT DISTINCT ON (payload->'data'->>'id') payload->'data' AS d
-          FROM sk_webhook_events
-          WHERE event_type IN ('booking.confirmed','booking.cancelled','booking.rescheduled')
-            AND NULLIF(payload->'data'->>'id','') IS NOT NULL
-          ORDER BY payload->'data'->>'id',received_at DESC,id DESC
-        )
-        SELECT substring(d->>'start_time',1,10) AS service_date,
-          SUM((d->>'amount_paid_cents')::numeric)/100 AS income
-        FROM latest WHERE d->>'payment_status'='paid'
-          AND d->>'amount_paid_cents' ~ '^[0-9]+$'
-          AND substring(d->>'start_time',1,10) BETWEEN $1 AND $2
-        GROUP BY 1 ORDER BY 1
-      `,[firstStart,endDate]);
-      for(const w of byWeek.values()){w.income=0;w.income_days=[];}
-      for(const row of financial.rows){
-        const date=row.service_date,d=new Date(date+'T12:00:00Z');
-        if(!Number.isFinite(d.getTime()))continue;
-        const ws=addDays(date,-d.getUTCDay()),w=byWeek.get(ws);
-        if(w){w.income+=Number(row.income);w.income_days.push({date,income:Number(row.income)});}
+      const today=todayZA();
+      const periods=[...byWeek.values()];
+      const months=[];
+      for(let m='2026-10-01';m<=endDate;){
+        const d=new Date(m+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);
+        const next=d.toISOString().slice(0,10);
+        months.push({month:m.slice(0,7),from:m,to:next,bookings:periods.flatMap(w=>w.classes).filter(c=>c.date>=m&&c.date<next).reduce((n,c)=>n+c.booked,0),income:null});
+        m=next;
       }
-      return json(res,200,{weeks:[...byWeek.values()],income_basis:'recorded paid booking amounts by class date; excludes package sales and unverified refunds'},origin);
+      const jobs=[];
+      for(const w of periods){
+        w.income=null;w.income_days=[];
+        if(w.week_start<=today && w.week_start>='2026-10-04') jobs.push(async()=>{w.income=await getSalesPeriod(w.week_start,addDays(w.week_start,7));});
+      }
+      for(const m of months) if(m.from<=today) jobs.push(async()=>{m.income=await getSalesPeriod(m.from,m.to);});
+      const errors=[];
+      for(let i=0;i<jobs.length;i+=5) await Promise.all(jobs.slice(i,i+5).map(fn=>fn().catch(e=>errors.push(e.message))));
+      if(errors.length) console.error('BOOKLINK_SALES_ERROR', [...new Set(errors)].join('; '));
+      return json(res,200,{weeks:periods,months,income_basis:'Booklink net sales by payment date, including packages and recorded refunds',sales_status:errors.length?'partial_or_unavailable':'ok'},origin);
     }
 
     if (req.method === 'GET' && path === '/api/admin/classes') {
