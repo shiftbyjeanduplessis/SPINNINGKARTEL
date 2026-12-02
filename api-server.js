@@ -26,14 +26,14 @@ async function getSalesPeriod(from,to) {
   const res=await fetch(url,{headers:{Authorization:'Bearer '+BOOKLINK_API_KEY},signal:AbortSignal.timeout(12000)});
   if(!res.ok) throw new Error('Sales API HTTP '+res.status);
   const p=await res.json();
-  const t=p.totals||p.summary||p;
-  const raw=t.net_total_cents??t.net_cents??t.net_amount_cents??t.total_net_cents;
-  const decimal=t.net_total??t.net_amount??t.net;
-  let value;
-  if(raw!=null && /^-?\d+$/.test(String(raw))) value=Number(raw)/100;
-  else if(decimal!=null && /^-?\d+(\.\d{1,2})?$/.test(String(decimal))) value=Number(decimal);
-  else throw new Error('Unrecognized sales totals schema: '+Object.keys(t).join(','));
-  if(!Number.isFinite(value)) throw new Error('Invalid sales total');
+  const t=p.totals;
+  const keys=['bookings_cents','packages_cents','programmes_cents','refunds_cents','net_cents','count'];
+  if(!t || keys.some(k=>!Number.isSafeInteger(t[k]))) throw new Error('Unrecognized sales totals schema');
+  if(p.currency && p.currency!=='ZAR') throw new Error('Unexpected sales currency');
+  const gross=t.bookings_cents+t.packages_cents+t.programmes_cents;
+  const refunds=Math.abs(t.refunds_cents);
+  if(gross-refunds!==t.net_cents) throw new Error('Booklink sales totals do not reconcile');
+  const value={net:t.net_cents/100,bookings:t.bookings_cents/100,packages:t.packages_cents/100,programmes:t.programmes_cents/100,refunds:refunds/100,gross:gross/100,transactions:t.count};
   salesCache.set(key,{at:Date.now(),value});
   return value;
 }
@@ -981,13 +981,15 @@ async function handler(req, res) {
       const jobs=[];
       for(const w of periods){
         w.income=null;w.income_days=[];
-        if(w.week_start<=today && w.week_start>='2026-10-04') jobs.push(async()=>{w.income=await getSalesPeriod(w.week_start,addDays(w.week_start,7));});
+        if(w.week_start<=today && w.week_start>='2026-10-04') jobs.push(async()=>{w.sales=await getSalesPeriod(w.week_start,addDays(w.week_start,7));w.income=w.sales.net;});
       }
-      for(const m of months) if(m.from<=today) jobs.push(async()=>{m.income=await getSalesPeriod(m.from,m.to);});
+      for(const m of months) if(m.from<=today) jobs.push(async()=>{m.sales=await getSalesPeriod(m.from,m.to);m.income=m.sales.net;});
+      let sinceOpening=null;
+      jobs.push(async()=>{sinceOpening=await getSalesPeriod('2026-09-01',addDays(today,1));});
       const errors=[];
       for(let i=0;i<jobs.length;i+=5) await Promise.all(jobs.slice(i,i+5).map(fn=>fn().catch(e=>errors.push(e.message))));
       if(errors.length) console.error('BOOKLINK_SALES_ERROR', [...new Set(errors)].join('; '));
-      return json(res,200,{weeks:periods,months,income_basis:'Booklink net sales by payment date, including packages and recorded refunds',sales_status:errors.length?'partial_or_unavailable':'ok'},origin);
+      return json(res,200,{weeks:periods,months,since_opening_sales:sinceOpening,income_basis:'Booklink net sales by payment date, including packages and recorded refunds',sales_status:errors.length?'partial_or_unavailable':'ok'},origin);
     }
 
     if (req.method === 'GET' && path === '/api/admin/classes') {
