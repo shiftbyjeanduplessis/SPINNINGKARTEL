@@ -42,17 +42,21 @@ async function getSalesPeriod(from,to) {
 /* Read-only financial contract check. No customer records, credentials or payment references in logs. */
 async function checkSalesContract() {
   if (!BOOKLINK_API_KEY) return;
-  const from='2026-11-23', to='2026-11-30';
-  const url=new URL('https://api.booklink.co.za/report/sales');
-  url.searchParams.set('from',from+'T00:00:00+02:00');
-  url.searchParams.set('to',to+'T00:00:00+02:00');
-  const response=await fetch(url,{headers:{Authorization:'Bearer '+BOOKLINK_API_KEY},signal:AbortSignal.timeout(12000)});
-  if(!response.ok) throw new Error('HTTP '+response.status);
-  const data=await response.json();
-  const totals=data.totals||data.summary||{};
-  const aggregate=Object.fromEntries(Object.entries(totals).filter(([key,v])=>/^[a-z_]{1,64}$/i.test(key)&&typeof v==='number'&&Number.isFinite(v)));
-  const arrays=Object.entries(data).filter(([key,v])=>Array.isArray(v)).map(([key,v])=>({key,count:v.length,fields:v.length&&v[0]&&typeof v[0]==='object'?Object.keys(v[0]):[]}));
-  console.log('BOOKLINK_SALES_CONTRACT '+JSON.stringify({from,to,topLevelFields:Object.keys(data),totalsFields:Object.keys(totals),aggregate,arrays}));
+  const today=todayZA(), end=addDays(today,1);
+  const ranges=[];
+  for(let from='2026-09-01';from<=today;){
+    const d=new Date(from+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);
+    const next=d.toISOString().slice(0,10);
+    ranges.push({from,to:next<end?next:end});
+    from=next;
+  }
+  const monthly=[];
+  for(const range of ranges) monthly.push({...range,...await getSalesPeriod(range.from,range.to)});
+  const total=await getSalesPeriod('2026-09-01',end);
+  const fields=['net','gross','bookings','packages','programmes','refunds','transactions'];
+  const differences=Object.fromEntries(fields.map(k=>[k,Math.round((monthly.reduce((n,m)=>n+m[k],0)-total[k])*100)/100]));
+  const benchmark=await getSalesPeriod('2026-11-23','2026-11-30');
+  console.log('BOOKLINK_HISTORICAL_AUDIT '+JSON.stringify({monthly,total,differences,benchmark}));
 }
 
 let booklinkFeedCache = null;
