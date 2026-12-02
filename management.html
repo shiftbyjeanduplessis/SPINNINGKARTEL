@@ -280,7 +280,7 @@
 <script>
 (function(){
 const el=id=>document.getElementById(id), opening="2026-10-04";
-let rows=[], months=[], payroll=[], loaded=false;
+let rows=[], months=[], payroll=[], loaded=false, sinceOpening=null;
 const fmt=n=>Number(n).toLocaleString("en-ZA"), rand=n=>"R"+fmt(n);
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 const count=w=>Number(w.bookings||0);
@@ -318,7 +318,10 @@ function render(){
  const booked=sum(classes,c=>Number(c.booked||0));
  const pay=payroll.filter(p=>period==="all"||period==="month"?period==="all"||p.week_start.slice(0,7)===now.slice(0,7):selected.some(w=>addDays(w.week_start,1)===p.week_start));
  const cost=sum(pay,p=>Number(p.total||0));
- const cards=[["Total net sales",period==="month"?(months.find(m=>m.month===now.slice(0,7))?.income!=null?rand(months.find(m=>m.month===now.slice(0,7)).income):"—"):(selected.length&&selected.every(w=>w.income!=null)?rand(sum(selected,w=>w.income)):"—"),"Money collected for classes and packages, less recorded refunds"],["Rides booked",fmt(booked),"Seats reserved by class date — not revenue"],["Instructor costs",period==="month"?"See payroll":pay.length?rand(cost):"—","Closed attendance only"],["Bookings since opening",fmt(sum(past,count)),"Excludes future weeks"]];
+ const sales=period==="all"?sinceOpening:period==="month"?months.find(m=>m.month===now.slice(0,7))?.sales:selected[0]?.sales;
+ const cash=v=>Number.isFinite(v)?Number(v).toLocaleString("en-ZA",{style:"currency",currency:"ZAR",minimumFractionDigits:2}):"—";
+ const cards=[["Total net sales",cash(sales?.net),"All Booklink payments less recorded refunds"],["Rides booked",fmt(booked),"Seats reserved by class date — not revenue"],["Package sales",cash(sales?.packages),"Full package purchase value"],["Once-off class payments",cash(sales?.bookings),"Individual class payments"],["Recorded refunds",cash(sales?.refunds),"Deducted from gross sales"],["Gross sales",cash(sales?.gross),"Before recorded refunds"]];
+ if(sales?.programmes)cards.push(["Programme sales",cash(sales.programmes),"Included in total sales"]);
  el("bpCards").innerHTML=cards.map(c=>"<article><small>"+c[0]+"</small><strong>"+c[1]+"</strong><small>"+c[2]+"</small></article>").join("");
  const max=Math.max(1,...past.map(count));
  el("bpBars").innerHTML=past.slice(-12).map(w=>'<div class="bp-row"><span>'+shortWeekLabel(addDays(w.week_start,6))+'</span><div class="bp-track"><div class="bp-fill" style="width:'+Math.min(100,count(w)/max*100)+'%"></div></div><strong>'+fmt(count(w))+'</strong></div>').join("");
@@ -329,7 +332,7 @@ function render(){
  }
  async function load(){
  el("bpStatus").textContent="Refreshing…";el("bpExport").disabled=true;
- try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);months=b.months||[];try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent=(b.sales_status==="ok"?"Booklink sales loaded":"Sales incomplete or unavailable")+" · "+new Date().toLocaleTimeString("en-ZA");el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
+ try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);months=b.months||[];sinceOpening=b.since_opening_sales??null;try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent=(b.sales_status==="ok"?"Booklink sales loaded":"Sales incomplete or unavailable")+" · "+new Date().toLocaleTimeString("en-ZA");el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
  }
  el("bpMonth").value=today().slice(0,7);el("bpMonth").onchange=()=>{if(loaded)renderMonthly();};el("bpPeriod").onchange=()=>{if(loaded)render();};el("bpRefresh").onclick=load;
  el("bpExport").onclick=()=>{const lines=["week_start,week_end,booked_seats,booklink_net_sales_zar",...rows.filter(w=>w.week_start<=currentBookingWeek()).map(w=>[w.week_start,addDays(w.week_start,6),count(w),w.income??""].join(","))];const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="spinning-kartel-weekly.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
