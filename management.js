@@ -47,7 +47,7 @@ function renderWeeklyBookings(){
   const summary=$("#weeklyBookingSummary");
   const label=$("#weeklyBookingLabel");
 
-  if(label) label.textContent="Sunday–Saturday booking weeks · future bookings shown as booked so far";
+  if(label) label.textContent="Sunday–Saturday · booked seats by class date · net turnover by payment date (packages included)";
 
   const total=weeks.reduce((s,w)=>s+Number(w.bookings||0),0);
   const current=weeks.find(w=>w.week_start===currentBookingWeek())||null;
@@ -75,7 +75,7 @@ function renderWeeklyBookings(){
     const bookings=Number(w.bookings||0);
     const height=bookings>0?Math.max(3,Math.round(bookings/max*100)):0;
     const active=w.week_start===currentBookingWeek()?" current":w.week_start>currentBookingWeek()?" future":"";
-    return '<div class="week-bar-item'+active+'" title="'+bookings+' bookings">'+
+    return '<div class="week-bar-item'+active+'" title="'+bookings+' bookings; net sales by payment date">'+
       '<div class="week-bar-value">'+bookings+'<span style="display:block;font-size:11px;font-weight:700;white-space:nowrap">'+(w.income==null?"R —":"R"+Number(w.income).toLocaleString("en-ZA",{maximumFractionDigits:2}))+'</span></div>'+
       '<div class="week-bar-track"><div class="week-bar-fill" style="height:'+height+'%"></div></div>'+
       '<strong>'+shortWeekLabel(w.week_start)+'</strong>'+
