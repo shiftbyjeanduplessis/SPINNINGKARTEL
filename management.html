@@ -35,7 +35,7 @@
 
 <div class="admin-shell">
   <aside class="sidebar">
-    <button class="nav active" data-view="today">Today</button>
+    <button class="nav active" data-view="today">Owner report</button>
     <button class="nav" data-view="analytics">Monthly analytics</button>
     <button class="nav" data-view="rota">Classes & instructors</button>
     <button class="nav" data-view="attendance">Attendance & pay</button>
@@ -51,23 +51,17 @@
     
     <section class="view active" data-page="today">
       <div class="page-head">
-        <div><p class="eyebrow">STUDIO CONTROL</p><h1>Today</h1><p class="muted">Booklink owns bookings. Confirmed bookings, cancellations and reschedules feed the live class counts shown here and on the public site.</p></div>
+        <div><p class="eyebrow">OWNER REPORT</p><h1>Business performance</h1><p class="muted">Money received and studio demand are separate measures. All sales are based on Booklink payment dates, never class prices multiplied by bookings.</p></div>
         <a class="button" href="https://app.booklink.co.za" target="_blank" rel="noreferrer">OPEN BOOKLINK</a>
       </div>
-      <section class="panel weekly-bookings-panel">
-        <div class="panel-head">
-          <div><p class="eyebrow">GROWTH</p><h2>Bookings by week</h2></div>
-          <p id="weeklyBookingLabel">Sunday–Saturday booking weeks · through January</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
-        <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
-        <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
-      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly turnover &amp; bookings</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
 <section class="panel" id="businessPerformance" aria-label="Business performance">
 <style>
 #businessPerformance .bp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}
 #businessPerformance .bp-grid article{border:1px solid #8884;border-radius:12px;padding:14px;display:grid;gap:6px}
 #businessPerformance .bp-grid strong{font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums}
+#businessPerformance .bp-grid article:first-child{background:#152d26;color:#fff;border-color:#152d26;grid-column:span 1}
+#businessPerformance .bp-grid article:nth-child(2){border-left:4px solid #3987d5}
+#businessPerformance .bp-history-head{display:grid;grid-template-columns:1.3fr .7fr 1fr .8fr;gap:8px;font-size:11px;padding:12px 0;border-bottom:1px solid #8884}
 #businessPerformance .bp-grid small,#businessPerformance .bp-note{opacity:.75;font-size:12px}
 #businessPerformance .bp-row{display:grid;grid-template-columns: minmax(76px,1fr) 2fr 48px;gap:10px;align-items:center;margin:8px 0}
 #businessPerformance .bp-track{height:12px;background:#8883;border-radius:4px;overflow:hidden}
@@ -79,13 +73,22 @@
 #businessPerformance .bp-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:11px;text-align:center;align-items:center}
 #businessPerformance .bp-heat span{padding:7px 1px;border-radius:4px}
 </style>
-<div class="panel-head"><div><p class="eyebrow">BUSINESS PERFORMANCE</p><h2>Weekly overview</h2></div><p id="bpStatus" role="status">Loading Booklink booking history…</p></div>
-<div class="bp-controls"><label>Reporting month <input type="month" id="bpMonth"></label></div><div id="bpMonthly" style="margin:16px 0"></div><div class="bp-controls"><label>Period <select id="bpPeriod"><option value="current">This week</option><option value="last">Last week</option><option value="month">This month</option><option value="all">Since opening</option></select></label><button type="button" class="mini" id="bpRefresh">Refresh</button><button type="button" class="mini" id="bpExport" disabled>Export CSV</button></div>
-<div id="bpCards" class="bp-grid"></div><p class="bp-note">Income shown is recorded booking payments by class date, including retained cancelled payments. Package sales and unverified refunds are excluded.</p>
+<div class="panel-head"><div><p class="eyebrow">BUSINESS PERFORMANCE</p><h2>Sales &amp; booked rides</h2></div><p id="bpStatus" role="status">Loading Booklink booking history…</p></div>
+<div class="bp-controls"><label>Period <select id="bpPeriod"><option value="current">This week</option><option value="last">Last week</option><option value="month">This month</option><option value="all">Since opening</option></select></label><button type="button" class="mini" id="bpRefresh">Refresh</button><button type="button" class="mini" id="bpExport" disabled>Export CSV</button></div>
+<div id="bpCards" class="bp-grid" aria-live="polite"></div><p class="bp-note">Net sales include paid packages, individual payments and recorded refunds, by payment date. Booked rides include package redemptions and individually booked seats, by class date. A dash means unavailable, not zero.</p><div class="bp-controls"><label>Reporting month <input type="month" id="bpMonth"></label></div><div id="bpMonthly" style="margin:16px 0"></div>
 <div id="bpBars" hidden></div>
-<h3>Weekly history</h3><p class="bp-note">Week ending · booked seats · actual turnover · growth. Expand a week for daily counts. Future bookings are excluded from historical totals.</p><div id="bpHistory"></div>
+<h3>Weekly history</h3><p class="bp-note">Sunday–Saturday · growth refers to booked rides, not revenue. Current week may include advance bookings.</p><div class="bp-history-head"><strong>Week ending</strong><strong>Booked rides</strong><strong>Net sales</strong><strong>Booking growth</strong></div><div id="bpHistory"></div>
 <h3>Class demand by time</h3><p class="bp-note">Last four completed weeks · booked seats per recorded class; dash means no recorded class.</p><div id="bpHeat" class="bp-heat"></div>
 </section>
+      <section class="panel weekly-bookings-panel">
+        <div class="panel-head">
+          <div><p class="eyebrow">GROWTH</p><h2>Booked rides by week</h2></div>
+          <p id="weeklyBookingLabel">Sunday–Saturday booking weeks · through January</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
+        <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
+        <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
+      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
       <div class="metrics">
         <article><span>Classes today</span><strong id="metricClasses">0</strong></article>
         <article><span>Booked seats</span><strong id="metricBookings">0</strong></article>
@@ -291,14 +294,14 @@ function renderMonthly(){
  renderLeadMonths();
  const month=el("bpMonth").value, first=month+"-01", d=new Date(first+"T12:00:00Z");d.setUTCMonth(d.getUTCMonth()+1);const last=addDays(d.toISOString().slice(0,10),-1);
  const start=addDays(first,-new Date(first+"T12:00:00Z").getUTCDay());
- let total=0, totalIncome=0, html='<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:10px 0;border-bottom:1px solid #8884"><strong>Week</strong><strong>Bookings</strong><strong>Income</strong></div>';
+ let total=0, totalIncome=0, html='<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:10px 0;border-bottom:1px solid #8884"><strong>Week</strong><strong>Booked rides</strong><strong>Net sales</strong></div>';
  for(let ws=start;ws<=last;ws=addDays(ws,7)){
  const from=ws<first?first:ws,end=addDays(ws,6),to=end>last?last:end,w=rows.find(x=>x.week_start===ws);
  const n=w?sum((w.classes||[]).filter(c=>c.date>=from&&c.date<=to),c=>Number(c.booked||0)):null;
  if(n!==null)total+=n; const inc=from===ws&&to===end?w?.income??null:null;if(inc!==null)totalIncome+=inc;
  html+='<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #8884"><strong>'+shortWeekLabel(from)+' – '+shortWeekLabel(to)+'</strong><span>'+(n===null?'—':fmt(n))+'</span><span>'+(inc===null?"—":rand(inc))+'</span></div>';
  }
- el("bpMonthly").innerHTML='<h3>Monthly bookings &amp; income</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+fmt(total)+'</strong><strong>'+(months.find(m=>m.month===month)?.income!=null?rand(months.find(m=>m.month===month).income):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Net sales by payment date; partial weeks spanning months show a dash, monthly totals are queried directly.</p>';
+ el("bpMonthly").innerHTML='<h3>Monthly sales and booked rides</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+fmt(total)+'</strong><strong>'+(months.find(m=>m.month===month)?.income!=null?rand(months.find(m=>m.month===month).income):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Net sales by payment date; partial weeks spanning months show a dash, monthly totals are queried directly.</p>';
 }
 function render(){
  renderMonthly();
@@ -309,7 +312,7 @@ function render(){
  const booked=sum(classes,c=>Number(c.booked||0));
  const pay=payroll.filter(p=>period==="all"||period==="month"?period==="all"||p.week_start.slice(0,7)===now.slice(0,7):selected.some(w=>addDays(w.week_start,1)===p.week_start));
  const cost=sum(pay,p=>Number(p.total||0));
- const cards=[["Net sales",period==="month"?(months.find(m=>m.month===now.slice(0,7))?.income!=null?rand(months.find(m=>m.month===now.slice(0,7)).income):"—"):(selected.length&&selected.every(w=>w.income!=null)?rand(sum(selected,w=>w.income)):"—"),"By payment date; includes packages and recorded refunds"],["Booked seats",fmt(booked),"Scheduled demand, not paid bookings"],["Instructor costs",period==="month"?"See payroll":pay.length?rand(cost):"—","Closed attendance only"],["After instructor costs","Unavailable","Requires actual turnover"],["Bookings since opening",fmt(sum(past,count)),"Excludes future weeks"],["Week-on-week growth",growth(count(past.find(w=>w.week_start===current)||{}),count(past.find(w=>w.week_start===addDays(current,-7))||{})),"Current week vs previous full week"]];
+ const cards=[["Net sales",period==="month"?(months.find(m=>m.month===now.slice(0,7))?.income!=null?rand(months.find(m=>m.month===now.slice(0,7)).income):"—"):(selected.length&&selected.every(w=>w.income!=null)?rand(sum(selected,w=>w.income)):"—"),"By payment date; includes packages and recorded refunds"],["Booked seats",fmt(booked),"Scheduled demand, not paid bookings"],["Instructor costs",period==="month"?"See payroll":pay.length?rand(cost):"—","Closed attendance only"],["Bookings since opening",fmt(sum(past,count)),"Excludes future weeks"],["Booking growth",growth(count(past.find(w=>w.week_start===current)||{}),count(past.find(w=>w.week_start===addDays(current,-7))||{})),"Current week vs previous full week; not sales growth"]];
  el("bpCards").innerHTML=cards.map(c=>"<article><small>"+c[0]+"</small><strong>"+c[1]+"</strong><small>"+c[2]+"</small></article>").join("");
  const max=Math.max(1,...past.map(count));
  el("bpBars").innerHTML=past.slice(-12).map(w=>'<div class="bp-row"><span>'+shortWeekLabel(addDays(w.week_start,6))+'</span><div class="bp-track"><div class="bp-fill" style="width:'+Math.min(100,count(w)/max*100)+'%"></div></div><strong>'+fmt(count(w))+'</strong></div>').join("");
@@ -320,7 +323,7 @@ function render(){
  }
  async function load(){
  el("bpStatus").textContent="Refreshing…";el("bpExport").disabled=true;
- try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);months=b.months||[];try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent="Bookings refreshed "+new Date().toLocaleTimeString("en-ZA")+" · Booklink net sales";el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
+ try{const b=await api("/api/admin/booking-weeks?weeks=16&through=2027-01-30");rows=(b.weeks||[]).filter(w=>w.week_start>=opening);months=b.months||[];try{payroll=(await api("/api/admin/pay-history?weeks=16")).weeks||[];}catch(e){payroll=[];}loaded=true;render();el("bpStatus").textContent=(b.sales_status==="ok"?"Booklink sales loaded":"Sales incomplete or unavailable")+" · "+new Date().toLocaleTimeString("en-ZA");el("bpExport").disabled=false;}catch(e){el("bpStatus").textContent="Unable to refresh booking data. "+(loaded?"Showing last loaded figures.":"Please retry.");}
  }
  el("bpMonth").value=today().slice(0,7);el("bpMonth").onchange=()=>{if(loaded)renderMonthly();};el("bpPeriod").onchange=()=>{if(loaded)render();};el("bpRefresh").onclick=load;
  el("bpExport").onclick=()=>{const lines=["week_start,week_end,booked_seats,booklink_net_sales_zar",...rows.filter(w=>w.week_start<=currentBookingWeek()).map(w=>[w.week_start,addDays(w.week_start,6),count(w),w.income??""].join(","))];const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="spinning-kartel-weekly.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
