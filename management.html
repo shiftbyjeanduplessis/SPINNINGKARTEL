@@ -54,6 +54,15 @@
         <div><p class="eyebrow">OWNER REPORT</p><h1>Business performance</h1><p class="muted">Money received and studio demand are separate measures. All sales are based on Booklink payment dates, never class prices multiplied by bookings.</p></div>
         <a class="button" href="https://app.booklink.co.za" target="_blank" rel="noreferrer">OPEN BOOKLINK</a>
       </div>
+      <section class="panel weekly-bookings-panel">
+        <div class="panel-head">
+          <div><p class="eyebrow">GROWTH</p><h2>Booked rides by week</h2></div>
+          <p id="weeklyBookingLabel">Sunday–Saturday booking weeks · through January</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
+        <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
+        <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
+      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
 <section class="panel" id="businessPerformance" aria-label="Business performance">
 <style>
 #businessPerformance .bp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
@@ -86,15 +95,6 @@
 <h3>Weekly history</h3><p class="bp-note">Sunday–Saturday · growth refers to booked rides, not revenue. Current week may include advance bookings.</p><div class="bp-history-head"><strong>Week ending</strong><strong>Booked rides</strong><strong>Net sales</strong><strong>Booking growth</strong></div><div id="bpHistory"></div>
 <h3>Class demand by time</h3><p class="bp-note">Last four completed weeks · booked seats per recorded class; dash means no recorded class.</p><div id="bpHeat" class="bp-heat"></div></details>
 </section>
-      <section class="panel weekly-bookings-panel">
-        <div class="panel-head">
-          <div><p class="eyebrow">GROWTH</p><h2>Booked rides by week</h2></div>
-          <p id="weeklyBookingLabel">Sunday–Saturday booking weeks · through January</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
-        <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
-        <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
-      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
       <div class="metrics">
         <article><span>Classes today</span><strong id="metricClasses">0</strong></article>
         <article><span>Booked seats</span><strong id="metricBookings">0</strong></article>
