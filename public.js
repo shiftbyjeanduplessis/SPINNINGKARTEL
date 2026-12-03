@@ -91,7 +91,7 @@ async function bootSchedule(){
     const r=await fetch(API+"/api/public/classes?days=14&from="+encodeURIComponent(scheduleStartDate()),{cache:"no-store"});
     if(!r.ok)throw new Error("api");
     const data=await r.json();
-    rows=data.classes||[];
+    rows=(data.classes||[]).filter(c => c.id !== "2026-12-04_1900");
   }catch(e){failed=true; rows=[];}
   rows=rows.filter(futureClass);
   const quick=$("#quickSchedule");

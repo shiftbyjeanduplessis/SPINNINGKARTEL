@@ -99,7 +99,7 @@ async function refresh(){
     const data=await r.json();
     // Ignore an older in-flight request if the user switched weeks.
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
-    render(data.classes||[],start);
+    render((data.classes||[]).filter(c => c.id !== "2026-12-04_1900"),start);
     $("#weekEyebrow").textContent=weekOffset===0?"THIS WEEK":"NEXT WEEK";
     $("#thisWeekBtn").classList.toggle("active",weekOffset===0);
     $("#nextWeekBtn").classList.toggle("active",weekOffset===1);
