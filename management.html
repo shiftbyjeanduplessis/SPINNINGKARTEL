@@ -16,6 +16,32 @@
 </style>
 <title>Spinning Kartel | Management</title>
 <link rel="stylesheet" href="admin.css?v=20261126-week-grid">
+<style>
+.mobile-weeks { display:none }
+@media (max-width:760px) {
+  .admin-topbar { height:54px }
+  .admin-topbar .brand-logo { width:34px;height:34px }
+  .sidebar { top:54px }
+  .weekly-booking-summary { margin:10px 0 16px }
+  .weekly-booking-summary strong { font-size:19px;line-height:1.25 }
+  .weekly-booking-summary span { font-size:12px;line-height:1.5 }
+  .weekly-bookings-panel .panel-head h2 { font-size:22px }
+  #weeklyBookingChart { grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:12px }
+  .mobile-weeks.ready { display:block }
+  .mobile-weeks.ready + #weeklyBookingChart { display:none }
+  .mobile-weeks select { max-width:100%;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:8px;background:white;color:#111 }
+  .mobile-week-row { display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(80px,auto);gap:5px 8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center;font-size:14px;font-variant-numeric:tabular-nums }
+  .mobile-week-row > :nth-child(2), .mobile-week-row > :nth-child(3) { text-align:right }
+  .mobile-week-labels { font-size:11px;color:var(--muted);font-weight:700 }
+  .mobile-week-track { grid-column:1/-1;height:5px;border-radius:4px;background:#eeeae4;overflow:hidden }
+  .mobile-week-track i { display:block;height:100%;background:#6987df;border-radius:inherit }
+  .mobile-week-row.current .mobile-week-track i { background:#176bff }
+  .mobile-week-row.current > strong:first-child { color:#155bc4 }
+  #monthlyLeadChart { gap:6px!important }
+  #monthlyLeadChart .week-bar-track { height:78px!important }
+  #monthlyLeadChart > div > strong { font-size:12px }
+}
+</style>
 </head>
 <body class="admin-auth-locked">
 <div id="authGate" role="status" aria-live="polite"><div>
@@ -61,6 +87,11 @@
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0"><button type="button" class="button" id="calculateLast30Bookings">TOTAL SHOWN WEEKS</button><strong id="last30BookingsResult" aria-live="polite">Select to add all weeks in the graph.</strong></div>
         <div id="weeklyBookingSummary" class="weekly-booking-summary"></div>
+        <div class="mobile-weeks" id="mobileWeeks">
+          <select id="mobileWeekMonth" aria-label="Show booking weeks ending in month"></select>
+          <div class="mobile-week-row mobile-week-labels"><span>Week ending</span><span>Rides</span><span>Net sales</span></div>
+          <div id="mobileWeekRows"></div>
+        </div>
         <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
       <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
 <section class="panel" id="businessPerformance" aria-label="Business performance">
@@ -285,7 +316,26 @@ const fmt=n=>Number(n).toLocaleString("en-ZA"), rand=n=>"R"+fmt(n);
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 const count=w=>Number(w.bookings||0);
 const growth=(n,p)=>p>0?((n-p)/p*100).toFixed(1)+"%":"—";
+function renderMobileWeeks(){
+ const select=el("mobileWeekMonth");
+ if(!rows.length){el("mobileWeeks").classList.remove("ready");return;}
+ const weekEnd=w=>addDays(w.week_start,6);
+ const keys=[...new Set(rows.map(w=>weekEnd(w).slice(0,7)))].sort();
+ const current=currentBookingWeek();
+ const thisMonth=addDays(current,6).slice(0,7);
+ const selected=keys.includes(select.value)?select.value:keys.includes(thisMonth)?thisMonth:keys[keys.length-1];
+ select.replaceChildren(...keys.map(key=>new Option(new Date(key+"-01T12:00:00Z").toLocaleDateString("en-ZA",{month:"long",year:"numeric",timeZone:"UTC"}),key)));
+ select.value=selected;
+ const max=Math.max(1,...rows.map(count));
+ el("mobileWeekRows").innerHTML=rows.filter(w=>weekEnd(w).startsWith(selected)).map(w=>{
+   const active=w.week_start===current;
+   return '<div class="mobile-week-row'+(active?' current':'')+'"><strong>'+esc(shortWeekLabel(weekEnd(w)))+(active?' · Now':'')+'</strong><b>'+fmt(count(w))+'</b><span>'+(w.income==null?'—':rand(w.income))+'</span><div class="mobile-week-track"><i style="width:'+100*count(w)/max+'%"></i></div></div>';
+ }).join("");
+ el("mobileWeeks").classList.add("ready");
+}
+el("mobileWeekMonth").onchange=renderMobileWeeks;
 function renderLeadMonths(){
+ renderMobileWeeks();
  const verified=Object.fromEntries(months.map(m=>[m.month,{bookings:m.bookings,value:m.income}]));
  const keys=["2026-10","2026-11","2026-12","2027-01"];
  const max=Math.max(1,...Object.values(verified).map(m=>m.value??0));
