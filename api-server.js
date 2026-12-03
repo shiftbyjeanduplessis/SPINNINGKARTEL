@@ -466,6 +466,10 @@ async function classRows(days, startDate) {
     rows.length = 0;
     rows.push(...pastOrOutside,...byKey.values());
   }
+  // Local display title for the confirmed one-off Gospel Spin; booking authority remains Booklink.
+  for (const row of rows) {
+    if (row.date === '2026-12-13' && row.time === '18:00') row.class_label = 'GOSPEL SPIN';
+  }
   rows.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
   return rows;
 }
