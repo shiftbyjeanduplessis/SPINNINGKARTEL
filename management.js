@@ -292,7 +292,7 @@ function renderToday(){
 }
 
 function instructorOptions(selected){
-  return '<option value="">Instructor TBC</option>'+state.instructors.filter(i=>i.active!==false).map(i=>'<option value="'+i.id+'" '+(i.id===selected?'selected':'')+'>'+esc(i.name)+'</option>').join("");
+  return '<option value="">Select instructor</option>'+state.instructors.filter(i=>i.active!==false).map(i=>'<option value="'+i.id+'" '+(i.id===selected?'selected':'')+'>'+esc(i.name)+'</option>').join("");
 }
 
 let rotaLoadSequence=0;
@@ -328,7 +328,7 @@ function renderRota(){
           '</div>'+
           '<div class="rota-session-meta">'+classStatus(c)+'<span>MASTER SCHEDULE</span></div>'+
           '<label class="rota-picker"><span>Instructor</span><select class="rota-select" data-date="'+c.date+'" data-time="'+c.time+'" data-saved="'+esc(c.instructor_id||'')+'">'+instructorOptions(c.instructor_id)+'</select></label>'+
-          '<span class="rota-save-status" role="status">'+(c.instructor_id?'SAVED IN MASTER':'INSTRUCTOR TBC')+'</span>'+
+          '<span class="rota-save-status" role="status">'+(c.instructor_id?'SAVED IN MASTER':'NOT ASSIGNED')+'</span>'+
         '</article>'
       ).join("")+'</div>'+
     '</section>'
@@ -357,13 +357,13 @@ function renderRota(){
           throw new Error("Save could not be verified. Please try again.");
         }
         select.dataset.saved=chosen;
-        status.textContent=chosen?"SAVED · LIVE":"TBC · LIVE";
+        status.textContent=chosen?"SAVED · LIVE":"UNASSIGNED · LIVE";
         const key=c=>c.date===date&&c.time===time;
         const idx=state.rotaClasses.findIndex(key);
         if(idx>=0) state.rotaClasses[idx]=saved;
         const idxToday=state.classes.findIndex(key);
         if(idxToday>=0) state.classes[idxToday]=saved;
-        toast(chosen?"Instructor saved to master schedule.":"Instructor set to TBC on live schedule.");
+        toast(chosen?"Instructor saved to master schedule.":"Instructor assignment cleared.");
       }catch(e){
         select.value=previous;
         status.textContent="NOT SAVED";

@@ -30,7 +30,8 @@ function rideName(time,label){
   return"Spinning Class";
 }
 function instructorLine(c){
-  const name=esc(c.instructor||"Instructor TBC");
+  const name=esc(c.instructor && c.instructor !== "Instructor TBC" ? c.instructor : "");
+  if(!name)return "";
   const note=c.instructor_note?' <span class="instructor-note">· '+esc(c.instructor_note)+'</span>':'';
   return '<span class="instructor-name">WITH '+name.toUpperCase()+'</span>'+note;
 }
@@ -57,7 +58,7 @@ function quickCard(c){
     '<small>'+prettyDate(c.date)+'</small>'+
     '<strong>'+esc(c.time)+'</strong>'+
     '<p class="class-meta">'+esc(rideName(c.time,c.class_label))+' · 45 min · R70</p>'+
-    '<p class="class-instructor">'+instructorLine(c)+'</p>'+
+    (instructorLine(c)?'<p class="class-instructor">'+instructorLine(c)+'</p>':'')+
     (liveState(c)==="full"?'':'<a href="'+BOOKING_URL+'" aria-label="Book '+esc(c.date)+' '+esc(c.time)+'"></a>')+
   '</article>';
 }
@@ -65,7 +66,7 @@ function fullCard(c){
   const s=status(c);
   return '<article class="full-class '+s.cls+'">'+
     '<div class="time">'+esc(c.time)+'</div>'+
-    '<div class="desc"><strong>'+esc(c.instructor||"Instructor TBC")+'</strong><span>'+esc(rideName(c.time,c.class_label))+' · 45 min · R70'+(c.instructor_note?' · '+esc(c.instructor_note):'')+'</span></div>'+
+    '<div class="desc">'+(c.instructor&&c.instructor!=="Instructor TBC"?'<strong>'+esc(c.instructor)+'</strong>':'')+'<span>'+esc(rideName(c.time,c.class_label))+' · 45 min · R70'+(c.instructor&&c.instructor_note?' · '+esc(c.instructor_note):'')+'</span></div>'+
     '<div class="book">'+s.label+'</div>'+
     (liveState(c)==="full"?'':'<a href="'+BOOKING_URL+'" aria-label="Book '+esc(c.date)+' '+esc(c.time)+'"></a>')+
   '</article>';
@@ -91,7 +92,7 @@ async function bootSchedule(){
     const r=await fetch(API+"/api/public/classes?days=14&from="+encodeURIComponent(scheduleStartDate()),{cache:"no-store"});
     if(!r.ok)throw new Error("api");
     const data=await r.json();
-    rows=(data.classes||[]).filter(c => c.id !== "2026-12-04_1900");
+    rows=data.classes||[];
   }catch(e){failed=true; rows=[];}
   rows=rows.filter(futureClass);
   const quick=$("#quickSchedule");

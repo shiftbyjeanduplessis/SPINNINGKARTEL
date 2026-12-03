@@ -238,12 +238,7 @@ function displayInstructorNote(note) {
   return value && !/team[\s-]*build(?:ing)?/i.test(value) ? value : null;
 }
 
-// Date-specific website exclusions; do not alter Booklink bookings or historical reports.
-function visibleScheduleRows(rows) {
-  return rows.filter(c => !(c.date === '2026-12-04' && c.time === '06:30') && c.date !== '2026-12-06');
-}
-
-async function classRows(days, startDate) {
+async function classRows(days, startDate, requireLiveSchedule = false) {
   const from = startDate || todayZA();
   const dates = [];
   for (let i = 0; i < days; i++) dates.push(addDays(from, i));
@@ -442,6 +437,10 @@ async function classRows(days, startDate) {
   // dated session snapshot. Missing or deleted sessions must not reappear as
   // ghost slots from the local weekly template or old booking counters.
   const feed = await getBooklinkSessionFeed();
+  // Schedule views must not invent upcoming classes from the local template.
+  if (requireLiveSchedule && to >= todayZA() && (!feed || feed.from !== todayZA() || Date.now() - feed.fetchedAt >= BOOKLINK_FEED_CACHE_MS || to >= feed.to)) {
+    throw new Error('Live Booklink timetable unavailable');
+  }
   if (feed) {
     const byKey = new Map();
     for (const session of feed.sessions) {
@@ -645,8 +644,8 @@ async function handler(req, res) {
 
     if (req.method === 'GET' && path === '/api/public/classes') {
       const days = Math.min(35, Math.max(1, Number(u.searchParams.get('days') || 14)));
-      const rows = await classRows(days, u.searchParams.get('from') || undefined);
-      const classes = visibleScheduleRows(rows).map(c => ({
+      const rows = await classRows(days, u.searchParams.get('from') || undefined, true);
+      const classes = rows.map(c => ({
         id:c.id,
         date:c.date,
         time:c.time,
@@ -654,8 +653,8 @@ async function handler(req, res) {
         capacity:c.capacity,
         booked:c.booked,
         status:c.status,
-        instructor:c.instructor,
-        instructor_note:c.instructor_note,
+        instructor:c.instructor_id ? c.instructor : null,
+        instructor_note:c.instructor_id ? c.instructor_note : null,
         class_label:c.class_label
       }));
       return json(res, 200, {classes}, origin);
@@ -1007,7 +1006,8 @@ async function handler(req, res) {
 
     if (req.method === 'GET' && path === '/api/admin/classes') {
       const days = Math.min(35, Math.max(1, Number(u.searchParams.get('days') || 14)));
-      return json(res, 200, {classes:visibleScheduleRows(await classRows(days, u.searchParams.get('from') || undefined))}, origin);
+      const rows = await classRows(days, u.searchParams.get('from') || undefined, true);
+      return json(res, 200, {classes:rows.map(c => ({...c,instructor:c.instructor_id ? c.instructor : null,instructor_note:c.instructor_id ? c.instructor_note : null}))}, origin);
     }
 
     if (req.method === 'POST' && path === '/api/admin/rota') {

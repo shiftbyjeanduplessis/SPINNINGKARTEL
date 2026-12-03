@@ -64,10 +64,10 @@ function card(c){
   const booked=Math.max(0,Number(c.booked||0));
   const cap=Math.max(1,Number(c.capacity||16));
   const s=classState(c);
-  const instructor=(c.instructor&&c.instructor!=="Instructor TBC")?c.instructor:"Instructor TBC";
+  const instructor=(c.instructor&&c.instructor!=="Instructor TBC")?c.instructor:"";
   return '<article class="class-card '+s+'">'+
     '<div class="time">'+esc(c.time)+'</div>'+
-    '<div class="details"><strong>'+esc(c.class_label||rideName(c.time))+'</strong><span>'+esc(instructor)+(c.instructor_note?' · '+esc(c.instructor_note):'')+'</span></div>'+
+    '<div class="details"><strong>'+esc(c.class_label||rideName(c.time))+'</strong>'+(instructor?'<span>'+esc(instructor)+(c.instructor_note?' · '+esc(c.instructor_note):'')+'</span>':'')+'</div>'+
     '<div class="count"><strong>'+booked+' / '+cap+'</strong><span class="'+s+'">'+statusLabel(c)+'</span></div>'+
   '</article>';
 }
@@ -99,7 +99,7 @@ async function refresh(){
     const data=await r.json();
     // Ignore an older in-flight request if the user switched weeks.
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
-    render((data.classes||[]).filter(c => c.id !== "2026-12-04_1900"),start);
+    render(data.classes||[],start);
     $("#weekEyebrow").textContent=weekOffset===0?"THIS WEEK":"NEXT WEEK";
     $("#thisWeekBtn").classList.toggle("active",weekOffset===0);
     $("#nextWeekBtn").classList.toggle("active",weekOffset===1);
