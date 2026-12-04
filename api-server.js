@@ -474,6 +474,9 @@ async function classRows(days, startDate, requireLiveSchedule = false) {
   // Keep 13 December and historical booking records unchanged.
   const cancelledDec6 = rows.findIndex(row => row.date === '2026-12-06' && row.time === '17:00');
   if (cancelledDec6 !== -1) rows.splice(cancelledDec6, 1);
+  // One-off studio cancellation: Saturday 5 December at 07:00 only.
+  const cancelledDec5 = rows.findIndex(row => row.date === '2026-12-05' && row.time === '07:00');
+  if (cancelledDec5 !== -1) rows.splice(cancelledDec5, 1);
   // Local display title for the confirmed one-off Gospel Spin; booking authority remains Booklink.
   for (const row of rows) {
     if (row.date === '2026-12-13' && row.time === '17:00') row.class_label = 'GOSPEL SPIN';
