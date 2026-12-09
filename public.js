@@ -3,6 +3,8 @@ const API=cfg.apiBaseUrl||"";
 const BOOKING_URL=cfg.booklinkPublicUrl||"https://bklnk.co.za/spinningkartel";
 const OPEN_FROM="2026-10-05T18:00:00+02:00";
 const $=s=>document.querySelector(s);
+const singleRidePrice = 'R'+(cfg.dropInPrice ?? 90);
+function classPrice(c){return c.date==='2026-12-13' && /gospel/i.test(c.class_label||'') ? 'FREE' : singleRidePrice;}
 
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
 function futureClass(c){
@@ -57,7 +59,7 @@ function quickCard(c){
     '<span class="quick-status '+s.cls+'">'+s.label+'</span>'+
     '<small>'+prettyDate(c.date)+'</small>'+
     '<strong>'+esc(c.time)+'</strong>'+
-    '<p class="class-meta">'+esc(rideName(c.time,c.class_label))+' · 45 min · R70</p>'+
+    '<p class="class-meta">'+esc(rideName(c.time,c.class_label))+' · 45 min · '+esc(classPrice(c))+'</p>'+
     (instructorLine(c)?'<p class="class-instructor">'+instructorLine(c)+'</p>':'')+
     (liveState(c)==="full"?'':'<a href="'+BOOKING_URL+'" aria-label="Book '+esc(c.date)+' '+esc(c.time)+'"></a>')+
   '</article>';
@@ -66,7 +68,7 @@ function fullCard(c){
   const s=status(c);
   return '<article class="full-class '+s.cls+'">'+
     '<div class="time">'+esc(c.time)+'</div>'+
-    '<div class="desc">'+(c.instructor&&c.instructor!=="Instructor TBC"?'<strong>'+esc(c.instructor)+'</strong>':'')+'<span>'+esc(rideName(c.time,c.class_label))+' · 45 min · R70'+(c.instructor&&c.instructor_note?' · '+esc(c.instructor_note):'')+'</span></div>'+
+    '<div class="desc">'+(c.instructor&&c.instructor!=="Instructor TBC"?'<strong>'+esc(c.instructor)+'</strong>':'')+'<span>'+esc(rideName(c.time,c.class_label))+' · 45 min · '+esc(classPrice(c))+''+(c.instructor&&c.instructor_note?' · '+esc(c.instructor_note):'')+'</span></div>'+
     '<div class="book">'+s.label+'</div>'+
     (liveState(c)==="full"?'':'<a href="'+BOOKING_URL+'" aria-label="Book '+esc(c.date)+' '+esc(c.time)+'"></a>')+
   '</article>';
