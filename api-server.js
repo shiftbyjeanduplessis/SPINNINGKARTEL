@@ -649,13 +649,13 @@ async function handler(req, res) {
       const session=await fetch('https://kk-ebikes-api.onrender.com/api/v1/owner/session',{headers:{Authorization:auth},redirect:'error',signal:AbortSignal.timeout(10000)});
       if(!session.ok)return json(res,401,{available:false},origin);
       const today=todayZA(),end=addDays(today,1),week=addDays(today,1-isoWeekday(today)),month=today.slice(0,7)+'-01',season='2026-11-01';
-      const starts={today,week,month,year:season,sinceOpening:'2026-09-01'};
+      const starts={today,week,month,year:season,sinceOpening:'2026-09-01'}; const previousMonthDate=new Date(month+'T12:00:00Z');previousMonthDate.setUTCMonth(previousMonthDate.getUTCMonth()-1);const previousMonth=previousMonthDate.toISOString().slice(0,10);
       const [stats,sales]=await Promise.all([
         pool.query(`SELECT service_date::text AS day,COUNT(*)::int AS classes,COALESCE(SUM(booked_count),0)::int AS bookings,COALESCE(SUM(capacity),0)::int AS capacity
         FROM sk_session_stats WHERE service_date BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`,[addDays(today,-62),today]),
-        Promise.all(Object.entries(starts).map(async ([k,from])=>{try{return [k,(await getSalesPeriod(from,end)).net]}catch{return [k,null]}}))
+        Promise.all([...Object.entries(starts).map(([k,from])=>[k,from,end]),['previousMonth',previousMonth,month]].map(async ([k,from,to])=>{try{return [k,(await getSalesPeriod(from,to)).net]}catch{return [k,null]}}))
       ]);
-      return json(res,200,{available:true,asOf:today,daily:stats.rows,turnover:Object.fromEntries(sales),basis:'Booklink net sales by payment date, including packages and refunds'},origin);
+      return json(res,200,{available:true,asOf:today,daily:stats.rows,turnover:Object.fromEntries(sales),previousMonth:{from:previousMonth,toExclusive:month},basis:'Booklink net sales by payment date, including packages and refunds'},origin);
     }
     if (req.method === 'GET' && path === '/health') {
       const q = await pool.query('SELECT now() AS now');
