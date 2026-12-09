@@ -93,7 +93,7 @@
           <div id="mobileWeekRows"></div>
         </div>
         <div id="weeklyBookingChart" class="weekly-booking-chart week-totals-chart" aria-label="Bookings by week bar graph"></div>
-      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date. A dash means no verified sales data.</p></section>
+      <div class="panel-head" style="margin-top:24px"><div><p class="eyebrow">MONTHLY TOTALS</p><h2>Monthly net sales</h2></div></div><div id="monthlyLeadChart" class="weekly-booking-chart week-totals-chart"></div><p class="muted" style="font-size:12px">Full calendar months: first to last day. Booklink net sales by payment date, including packages and recorded refunds. Bookings by class date, including advance bookings. Current month sales are to date. A dash means no verified sales data.</p></section>
 <section class="panel" id="businessPerformance" aria-label="Business performance">
 <style>
 #businessPerformance .bp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
@@ -357,7 +357,7 @@ function renderMonthly(){
  if(n!==null)total+=n; const inc=from===ws&&to===end?w?.income??null:null;if(inc!==null)totalIncome+=inc;
  html+='<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #8884"><strong>'+shortWeekLabel(from)+' – '+shortWeekLabel(to)+'</strong><span>'+(n===null?'—':fmt(n))+'</span><span>'+(inc===null?"—":rand(inc))+'</span></div>';
  }
- el("bpMonthly").innerHTML='<h3>Monthly sales and booked rides</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+fmt(total)+'</strong><strong>'+(months.find(m=>m.month===month)?.income!=null?rand(months.find(m=>m.month===month).income):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Net sales by payment date; partial weeks spanning months show a dash, monthly totals are queried directly.</p>';
+ el("bpMonthly").innerHTML='<h3>Monthly sales and booked rides</h3>'+html+'<div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:14px 0"><strong>Month total</strong><strong>'+(months.find(m=>m.month===month)?.bookings!=null?fmt(months.find(m=>m.month===month).bookings):'—')+'</strong><strong>'+(months.find(m=>m.month===month)?.income!=null?rand(months.find(m=>m.month===month).income):"—")+'</strong></div><p class="bp-note">Sunday–Saturday weeks clipped to the selected month. Includes advance bookings where available. Net sales by payment date; partial weeks spanning months show a dash, monthly totals are queried directly.</p>';
 }
 function render(){
  renderMonthly();
