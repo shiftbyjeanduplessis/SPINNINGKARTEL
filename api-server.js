@@ -648,14 +648,26 @@ async function handler(req, res) {
       if(!/^Bearer [A-Za-z0-9_-]{43}$/.test(auth||''))return json(res,401,{available:false},origin);
       const session=await fetch('https://kk-ebikes-api.onrender.com/api/v1/owner/session',{headers:{Authorization:auth},redirect:'error',signal:AbortSignal.timeout(10000)});
       if(!session.ok)return json(res,401,{available:false},origin);
-      const today=todayZA(),end=addDays(today,1),week=addDays(today,1-isoWeekday(today)),month=today.slice(0,7)+'-01',season='2026-11-01';
-      const starts={today,week,month,year:season,sinceOpening:'2026-09-01'}; const previousMonthDate=new Date(month+'T12:00:00Z');previousMonthDate.setUTCMonth(previousMonthDate.getUTCMonth()-1);const previousMonth=previousMonthDate.toISOString().slice(0,10);
-      const [stats,sales]=await Promise.all([
-        pool.query(`SELECT service_date::text AS day,COUNT(*)::int AS classes,COALESCE(SUM(booked_count),0)::int AS bookings,COALESCE(SUM(capacity),0)::int AS capacity
-        FROM sk_session_stats WHERE service_date BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`,[addDays(today,-62),today]),
-        Promise.all([...Object.entries(starts).map(([k,from])=>[k,from,end]),['previousMonth',previousMonth,month]].map(async ([k,from,to])=>{try{return [k,(await getSalesPeriod(from,to)).net]}catch{return [k,null]}}))
-      ]);
-      return json(res,200,{available:true,asOf:today,daily:stats.rows,turnover:Object.fromEntries(sales),previousMonth:{from:previousMonth,toExclusive:month},basis:'Booklink net sales by payment date, including packages and refunds'},origin);
+      const today=todayZA(),end=addDays(today,1),month=today.slice(0,7)+'-01';
+      // Same Sunday–Saturday reporting weeks as the existing management interface.
+      const week=addDays(today,-new Date(today+'T12:00:00Z').getUTCDay());
+      const nextMonth=day=>{const d=new Date(day+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,10)};
+      const previousMonthDate=new Date(month+'T12:00:00Z');previousMonthDate.setUTCMonth(previousMonthDate.getUTCMonth()-1);const previousMonth=previousMonthDate.toISOString().slice(0,10);
+      const weekly=[];
+      for(let i=0;i<8;i++){const from=addDays(week,-7*i);if(from<'2026-10-04')break;const to=addDays(from,7);weekly.push({from,toExclusive:to<end?to:end,calendarEnd:addDays(to,-1),current:i===0})}
+      const monthly=[];
+      for(let from='2026-10-01';from<=month;from=nextMonth(from)){const to=nextMonth(from);monthly.push({from,toExclusive:to<end?to:end,calendarEnd:addDays(to,-1),current:from===month})}
+      monthly.reverse();
+      const history=[...weekly,...monthly];
+      const earliest=history.reduce((m,r)=>r.from<m?r.from:m,month);
+      const stats=await pool.query(`SELECT service_date::text AS day,COUNT(*)::int AS classes,COALESCE(SUM(booked_count),0)::int AS bookings,COALESCE(SUM(capacity),0)::int AS capacity
+        FROM sk_session_stats WHERE service_date >= $1 AND service_date < $2 GROUP BY 1 ORDER BY 1`,[earliest,end]);
+      await Promise.all(history.map(async p=>{
+        const rows=stats.rows.filter(r=>r.day>=p.from&&r.day<p.toExclusive);
+        p.bookings=rows.reduce((n,r)=>n+Number(r.bookings||0),0);
+        try{p.turnover=(await getSalesPeriod(p.from,p.toExclusive)).net}catch{p.turnover=null}
+      }));
+      return json(res,200,{available:true,asOf:today,weekly,monthly,daily:stats.rows,turnover:{week:weekly[0]?.turnover??null,month:monthly[0]?.turnover??null,previousMonth:monthly[1]?.turnover??null},previousMonth:{from:previousMonth,toExclusive:month},basis:'Booklink net sales by payment date, including packages and refunds; bookings by class date through today; Sunday–Saturday weeks'},origin);
     }
     if (req.method === 'GET' && path === '/health') {
       const q = await pool.query('SELECT now() AS now');
