@@ -990,11 +990,24 @@ async function handler(req, res) {
       }
       const today=todayZA();
       const periods=[...byWeek.values()];
+      // Calendar-month totals must not depend on the weekly graph's date window.
+      const monthFirst='2026-10-01';
+      const monthLimitDate=new Date(endDate.slice(0,7)+'-01T12:00:00Z');
+      monthLimitDate.setUTCMonth(monthLimitDate.getUTCMonth()+1);
+      const monthLimit=monthLimitDate.toISOString().slice(0,10);
+      const monthCounts=await pool.query(`
+        SELECT to_char(service_date, 'YYYY-MM') AS month,
+               COALESCE(SUM(booked_count),0) AS bookings
+        FROM sk_session_stats
+        WHERE service_date >= $1 AND service_date < $2
+        GROUP BY 1
+      `,[monthFirst,monthLimit]);
+      const countsByMonth=new Map(monthCounts.rows.map(r=>[r.month,Number(r.bookings)]));
       const months=[];
-      for(let m='2026-10-01';m<=endDate;){
+      for(let m=monthFirst;m<monthLimit;){
         const d=new Date(m+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);
         const next=d.toISOString().slice(0,10);
-        months.push({month:m.slice(0,7),from:m,to:next,bookings:periods.flatMap(w=>w.classes).filter(c=>c.date>=m&&c.date<next).reduce((n,c)=>n+c.booked,0),income:null});
+        months.push({month:m.slice(0,7),from:m,to:next,bookings:countsByMonth.get(m.slice(0,7))??0,income:null});
         m=next;
       }
       const jobs=[];
