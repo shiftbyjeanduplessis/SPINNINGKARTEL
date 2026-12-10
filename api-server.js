@@ -481,6 +481,11 @@ async function classRows(days, startDate, requireLiveSchedule = false) {
   for (const row of rows) {
     if (row.date === '2026-12-13' && row.time === '17:00') row.class_label = 'GOSPEL SPIN';
   }
+  // One-off display removal: Thursday 10 December at 15:00; retain booking records.
+  if (requireLiveSchedule) {
+    const cancelledDec10 = rows.findIndex(row => row.date === '2026-12-10' && row.time === '15:00');
+    if (cancelledDec10 !== -1) rows.splice(cancelledDec10, 1);
+  }
   rows.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
   return rows;
 }
