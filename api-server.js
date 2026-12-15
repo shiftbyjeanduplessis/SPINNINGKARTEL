@@ -486,6 +486,25 @@ async function classRows(days, startDate, requireLiveSchedule = false) {
     const cancelledDec10 = rows.findIndex(row => row.date === '2026-12-10' && row.time === '15:00');
     if (cancelledDec10 !== -1) rows.splice(cancelledDec10, 1);
   }
+  // Approved Christmas-week studio timetable. Scope to schedule views only;
+  // retain Booklink bookings and historical/financial rows for reconciliation.
+  if (requireLiveSchedule) {
+    const christmasWeek = {
+      '2026-12-21': ['05:30', '08:00', '17:00'],
+      '2026-12-22': ['05:30', '08:00', '17:00'],
+      '2026-12-23': ['05:30', '08:00', '17:00'],
+      '2026-12-24': ['08:00'],
+      '2026-12-25': [],
+      '2026-12-26': [],
+      '2026-12-27': []
+    };
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+      const allowed = christmasWeek[row.date];
+      if (allowed && !allowed.includes(row.time)) rows.splice(i, 1);
+      else if (row.date === '2026-12-24' && row.time === '08:00') row.class_label = 'Christmas Spin';
+    }
+  }
   rows.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
   return rows;
 }
