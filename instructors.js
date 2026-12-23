@@ -1,5 +1,5 @@
 const cfg=window.SPINNING_CONFIG||{};
-const API=cfg.apiBaseUrl||"https://spinningkartel-api.onrender.com";
+const API=cfg.apiBaseUrl||"https://kk-ebikes-api.onrender.com/spin";
 // After the final Saturday session has finished, open the published
 // upcoming instructor rota by default. Staff can still switch weeks.
 function defaultWeekOffset(now=new Date()){
@@ -99,7 +99,8 @@ async function refresh(){
     const data=await r.json();
     // Ignore an older in-flight request if the user switched weeks.
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
-    render(data.classes||[],start);
+    if(!Array.isArray(data.classes))throw new Error("Schedule missing");
+    render(data.classes,start);
     $("#weekEyebrow").textContent=weekOffset===0?"THIS WEEK":"NEXT WEEK";
     $("#thisWeekBtn").classList.toggle("active",weekOffset===0);
     $("#nextWeekBtn").classList.toggle("active",weekOffset===1);
@@ -108,6 +109,7 @@ async function refresh(){
   }catch(e){
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
     $("#liveLabel").textContent="RETRYING";
+    for(const id of ["#classCount","#seatCount","#busyCount","#updatedAt","#weekRange"])$(id).textContent="—";
     $("#schedule").innerHTML='<div class="error">Could not refresh schedule. Retrying automatically…</div>';
   }
 }
