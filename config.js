@@ -13,6 +13,6 @@ window.SPINNING_CONFIG = {
   defaultInstructorBase: 200,
   defaultInstructorCommission: 10,
   booklinkPublicUrl: "https://bklnk.co.za/spinningkartel",
-  apiBaseUrl: "https://spinningkartel-api.onrender.com",
+  apiBaseUrl: "https://kk-ebikes-api.onrender.com/spinning",
   liveBooklink: true
 };
