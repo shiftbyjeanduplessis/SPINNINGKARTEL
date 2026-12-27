@@ -1,5 +1,5 @@
 const cfg=window.SPINNING_CONFIG||{};
-const API=cfg.apiBaseUrl||"https://spinningkartel-api.onrender.com";
+const API=cfg.apiBaseUrl||"https://kk-ebikes-api.onrender.com/spinning";
 // After the final Saturday session has finished, open the published
 // upcoming instructor rota by default. Staff can still switch weeks.
 function defaultWeekOffset(now=new Date()){
