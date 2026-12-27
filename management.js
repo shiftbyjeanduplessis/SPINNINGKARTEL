@@ -651,6 +651,46 @@ async function checkAdminSession(token){
   }
 }
 
+function showBooklinkOverview(){
+  const host=document.createElement("div");
+  document.body.replaceChildren(host);
+  const root=host.attachShadow({mode:"open"});
+  root.innerHTML=`<style>
+  :host{display:block;background:#f6f5f2;color:#161616;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+  main{max-width:740px;margin:auto;padding:24px 16px}
+  header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  button,a{color:#1948a7;cursor:pointer;font:inherit}button{border:1px solid #aaa;border-radius:8px;padding:7px 11px;background:white}
+  h1{margin:24px 0 12px;font-size:28px}h2{font-size:18px;margin:20px 0 8px}
+  section{background:white;padding:14px;border-radius:12px}small{font-size:13px;color:#545454}
+  .row{padding:10px 0;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}
+  .row span{flex:1}p{font-size:14px}strong{font-weight:700}
+  </style><main><header><strong>SPINNING KARTEL</strong><button id="out">Sign out</button></header>
+  <h1>Studio overview</h1><p>Read-only while the studio database is disconnected. Roster editing, payroll and historical reports are unavailable.</p>
+  <section><strong>Booklink net sales</strong><div class="row">Today <b id="sales">…</b></div><div class="row">Month to date <b id="month">…</b></div></section>
+  <h2>Upcoming classes</h2><section id="list">Checking Booklink…</section>
+  <p><a href="/instructors">Instructor schedule</a></p>
+  <header><small id="stamp"></small><button id="reload">Refresh</button></header></main>`;
+  const el=id=>root.getElementById(id);
+  el("out").onclick=()=>{clearAdminToken();location.replace("login.html")};
+  el("reload").onclick=()=>location.reload();
+  document.body.classList.remove("admin-auth-locked");
+  const value=n=>Number.isFinite(n)?n.toLocaleString("en-ZA",{style:"currency",currency:"ZAR"}):"Unavailable";
+  api("/api/admin/booklink-summary").then(s=>{
+    el("sales").textContent=value(s.todayNet);el("month").textContent=value(s.monthNet);
+  }).catch(()=>{el("sales").textContent=el("month").textContent="Unavailable"});
+  fetch(API+"/api/public/classes?days=14",{cache:"no-store",signal:AbortSignal.timeout(15000)})
+    .then(r=>{if(!r.ok)throw Error();return r.json()}).then(({classes})=>{
+      const future=classes.filter(c=>Date.parse(c.date+"T"+c.time+":00+02:00")>Date.now());
+      let day="";
+      el("list").innerHTML=future.map(c=>{
+        const title=day!==c.date?"<h2>"+esc(dateLabel(c.date))+"</h2>":"";
+        day=c.date;
+        return title+'<div class="row"><b>'+esc(c.time)+'</b><span>'+esc(c.instructor||c.class_label)+'</span><small>'+esc(c.booked)+' / '+esc(c.capacity)+' booked</small></div>';
+      }).join("")||"No upcoming classes in the next 14 days.";
+      el("stamp").textContent="Checked "+new Date().toLocaleTimeString("en-ZA",{timeZone:"Africa/Johannesburg"})+" SAST";
+    }).catch(()=>{el("list").textContent="Booklink schedule unavailable. Please refresh."});
+}
+
 async function boot(){
   const next="management.html"+(requestedView()!=="today"?"?view="+encodeURIComponent(requestedView()):"");
   if(!TOKEN){
@@ -667,7 +707,10 @@ async function boot(){
       return;
     }
     if(!auth.ok) throw new Error("Session service unavailable");
+    const session=await auth.json();
+    if(session.studioReady===false){showBooklinkOverview();return;}
     verified=true;
+    window.dispatchEvent(new Event("studio-ready"));
     // Authentication is complete; transient data requests must not log out the user.
     showView(requestedView());
     document.body.classList.remove("admin-auth-locked");
