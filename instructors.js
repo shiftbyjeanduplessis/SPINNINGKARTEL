@@ -1,5 +1,5 @@
 const cfg=window.SPINNING_CONFIG||{};
-const API=cfg.apiBaseUrl||"https://spinningkartel-api.onrender.com";
+const API=cfg.apiBaseUrl||"https://kk-ebikes-api.onrender.com/spinning";
 // After the final Saturday session has finished, open the published
 // upcoming instructor rota by default. Staff can still switch weeks.
 function defaultWeekOffset(now=new Date()){
@@ -10,7 +10,7 @@ function defaultWeekOffset(now=new Date()){
   const part=name=>parts.find(p=>p.type===name)?.value||"";
   const day=part("weekday");
   const minutes=Number(part("hour"))*60+Number(part("minute"));
-  return day==="Sat"&&minutes>=9*60 ? 1 : 0;
+  return (day==="Sat"&&minutes>=9*60)||(day==="Sun"&&todayZA()==="2026-12-27") ? 1 : 0;
 }
 let selectedWeekOffset=defaultWeekOffset();
 let latestRefresh=0;
@@ -61,6 +61,7 @@ function esc(s){
   return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
 function card(c){
+  if(c.snapshot && c.booked==null)return '<article class="class-card"><div class="time">'+esc(c.time)+'</div><div class="details">'+esc(rideName(c.time))+'</div><div class="count">—</div></article>';
   const booked=Math.max(0,Number(c.booked||0));
   const cap=Math.max(1,Number(c.capacity||16));
   const s=classState(c);
@@ -94,12 +95,14 @@ async function refresh(){
   const weekOffset=selectedWeekOffset;
   const start=addDays(weekStart(todayZA()),weekOffset*7);
   try{
-    const r=await fetch(API+"/api/public/classes?days=7&from="+encodeURIComponent(start)+"&t="+Date.now(),{cache:"no-store"});
+    const r=await fetch(API+"/api/public/classes?days=7&from="+encodeURIComponent(start)+"&t="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(6500)});
     if(!r.ok)throw new Error("Could not load schedule");
     const data=await r.json();
     // Ignore an older in-flight request if the user switched weeks.
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
-    render(data.classes||[],start);
+    if(!Array.isArray(data.classes))throw Error();
+    $("#offlineNote").hidden=true;
+    render(data.classes,start);
     $("#weekEyebrow").textContent=weekOffset===0?"THIS WEEK":"NEXT WEEK";
     $("#thisWeekBtn").classList.toggle("active",weekOffset===0);
     $("#nextWeekBtn").classList.toggle("active",weekOffset===1);
@@ -107,8 +110,18 @@ async function refresh(){
     $("#liveLabel").textContent="LIVE";
   }catch(e){
     if(requestId!==latestRefresh || weekOffset!==selectedWeekOffset)return;
-    $("#liveLabel").textContent="RETRYING";
-    $("#schedule").innerHTML='<div class="error">Could not refresh schedule. Retrying automatically…</div>';
+    const rows=(window.studioTimetable||[]).filter(c=>c.date>=start&&c.date<addDays(start,7));
+    const counts=rows.length&&rows.every(c=>c.booked!=null)&&todayZA()==='2026-12-27';
+    render(counts?rows:rows.map(c=>({...c,booked:null})),start);
+    if(!counts)$("#seatCount").textContent=$("#busyCount").textContent="—";
+    if(!rows.length)$("#schedule").textContent="Live schedule unavailable for this week.";
+    $("#weekEyebrow").textContent=weekOffset?"NEXT WEEK":"THIS WEEK";
+    $("#thisWeekBtn").classList.toggle("active",!weekOffset);
+    $("#nextWeekBtn").classList.toggle("active",!!weekOffset);
+    $("#updatedAt").textContent=rows.length?"27 Dec 2026":"—";
+    $("#liveLabel").textContent="OFFLINE";
+    $("#offlineNote").hidden=false;
+    $("#snapshotLabel").textContent=counts?"Booking counts are a snapshot from 27 Dec, 11:31 SAST.":"Live counts unavailable.";
   }
 }
 $("#thisWeekBtn").onclick=()=>{selectedWeekOffset=0;refresh();};

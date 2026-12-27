@@ -28,7 +28,7 @@
       <div>
         <p class="eyebrow" id="weekEyebrow">THIS WEEK</p>
         <h1>INSTRUCTOR<br>SCHEDULE</h1>
-        <p class="sub">View-only weekly schedule showing class times, assigned instructors and current booking counts. No customer, payment or management information is available here.</p>
+        <p class="sub">View-only weekly schedule showing class times, assigned instructors and booking counts when connected. No customer, payment or management information is available here.</p>
         <div class="week-switcher" aria-label="Choose schedule week">
           <button class="week-tab active" id="thisWeekBtn" type="button">THIS WEEK</button>
           <button class="week-tab" id="nextWeekBtn" type="button">NEXT WEEK</button>
@@ -41,6 +41,7 @@
       </div>
     </section>
 
+    <p id="offlineNote" hidden><span id="snapshotLabel"></span> <a style="color:inherit;text-decoration:underline" href="https://bklnk.co.za/spinningkartel">Check Booklink</a></p>
     <section class="summary" aria-label="Schedule summary">
       <article><span>Classes this week</span><strong id="classCount">0</strong></article>
       <article><span>Booked seats</span><strong id="seatCount">0</strong></article>
@@ -54,7 +55,7 @@
     <p class="footer-note">View only. Booking counts refresh automatically.</p>
   </main>
 
-  <script src="config.js?v=20261029-16bikes"></script>
-  <script src="instructors.js?v=20261203-booklink-sync"></script>
+  <script src="config.js?v=20261227-timetable"></script>
+  <script src="instructors.js?v=20261227-timetable"></script>
 </body>
 </html>

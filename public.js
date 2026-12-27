@@ -45,6 +45,7 @@ function liveState(c){
   return"open";
 }
 function status(c){
+  if(c.snapshot)return {label:"CHECK AVAILABILITY",cls:"open"};
   // The class API provides authoritative current booking counts.
   // Do not hide occupancy based on an optional metadata flag.
   const current=liveState(c);
@@ -87,18 +88,23 @@ function renderFull(rows){
     '</section>'
   ).join("");
 }
+let scheduleRequest=0;
 async function bootSchedule(){
+  const id=++scheduleRequest;
   let rows=[];
   let failed=false;
   try{
-    const r=await fetch(API+"/api/public/classes?days=14&from="+encodeURIComponent(scheduleStartDate()),{cache:"no-store"});
+    const r=await fetch(API+"/api/public/classes?days=14&from="+encodeURIComponent(scheduleStartDate()),{cache:"no-store",signal:AbortSignal.timeout(6500)});
     if(!r.ok)throw new Error("api");
     const data=await r.json();
-    rows=data.classes||[];
-  }catch(e){failed=true; rows=[];}
-  rows=rows.filter(futureClass);
+    if(!Array.isArray(data.classes))throw Error();
+    rows=data.classes;
+  }catch(e){failed=true; rows=window.studioTimetable||[];}
+  if(id!==scheduleRequest)return;
+  $("#scheduleNotice").hidden=!failed;
+  rows=rows.filter(c=>futureClass(c)&&(!failed||Date.parse(c.date+"T00:00:00+02:00")<Date.parse(scheduleStartDate()+"T00:00:00+02:00")+14*86400000));
   const quick=$("#quickSchedule");
-  if(quick)quick.innerHTML=rows.slice(0,4).map(quickCard).join("")||(failed?'<div class="schedule-loading">Live class schedule temporarily unavailable. Book directly through Booklink.</div>':'<div class="schedule-loading">No upcoming classes found.</div>');
+  if(quick)quick.innerHTML=rows.slice(0,4).map(quickCard).join("")||(failed?'<div class="schedule-loading"><a href="https://bklnk.co.za/spinningkartel">View classes on Booklink</a></div>':'<div class="schedule-loading">No upcoming classes found.</div>');
   renderFull(rows);
 }
 const toggle=$("#toggleFullSchedule");
