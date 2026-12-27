@@ -652,45 +652,99 @@ async function checkAdminSession(token){
 }
 
 function showBooklinkOverview(){
-  const host=document.createElement("div");
-  document.body.replaceChildren(host);
-  const root=host.attachShadow({mode:"open"});
-  root.innerHTML=`<style>
-  :host{display:block;background:#f6f5f2;color:#161616;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
-  main{max-width:740px;margin:auto;padding:24px 16px}
-  header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  button,a{color:#1948a7;cursor:pointer;font:inherit}button{border:1px solid #aaa;border-radius:8px;padding:7px 11px;background:white}
-  h1{margin:24px 0 12px;font-size:28px}h2{font-size:18px;margin:20px 0 8px}
-  section{background:white;padding:14px;border-radius:12px}small{font-size:13px;color:#545454}
-  .row{padding:10px 0;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}
-  .row span{flex:1}p{font-size:14px}strong{font-weight:700}
-  </style><main><header><strong>SPINNING KARTEL</strong><button id="out">Sign out</button></header>
-  <h1>Studio overview</h1><p>Read-only while the studio database is disconnected. Roster editing, payroll and historical reports are unavailable.</p>
-  <section><strong>Booklink net sales</strong><div class="row">Today <b id="sales">…</b></div><div class="row">Month to date <b id="month">…</b></div></section>
-  <h2>Upcoming classes</h2><section id="list">Checking Booklink…</section>
-  <p><a href="/instructors">Instructor schedule</a></p>
-  <header><small id="stamp"></small><button id="reload">Refresh</button></header></main>`;
-  const el=id=>root.getElementById(id);
-  el("out").onclick=()=>{clearAdminToken();location.replace("login.html")};
-  el("reload").onclick=()=>location.reload();
+  document.body.classList.add("sk-read");
+  const pages={today:"Owner report",analytics:"Monthly analytics",rota:"Classes & instructors",integration:"Booklink sync"};
+  const main=$(".admin-main");
+  $(".sidebar").innerHTML=Object.entries(pages).map(([key,title])=>'<button class="nav" data-view="'+key+'">'+title+'</button>').join("")+'<a class="nav" href="https://app.booklink.co.za" target="_blank" rel="noopener">Open Booklink ↗</a>';
+  $("#syncLabel").textContent="Booklink · Read only";
+  main.innerHTML=`
+  <style>
+  .sk-read .admin-shell{grid-template-columns:205px minmax(0,1fr)}
+  .sk-read .admin-main{max-width:1170px;width:100%;margin:auto;margin-top:0}
+  .sk-read .sidebar{min-width:0}
+  .sk-read .view h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.045em;margin:4px 0 16px;line-height:1.08}
+  .sk-read .panel h2{font-size:21px;letter-spacing:-.035em;margin:0 0 4px}
+  .sk-read .panel p,.sk-read .sk-note{font-size:13px;color:#605e59;margin:4px 0 12px;line-height:1.5}
+  .sk-read .sk-meta,.sk-read .sk-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sk-read .sk-meta{margin:0 0 8px;font-size:12px;font-weight:700;color:#54514c}
+  .sk-read .sk-meta button{border:1px solid var(--line);border-radius:20px;background:white;padding:8px 14px;font-weight:700;cursor:pointer;color:#155dc9}
+  .sk-read .sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .sk-read .sk-stat{background:#141517;color:white;padding:clamp(12px,2vw,20px);border-radius:15px;display:grid;gap:6px}
+  .sk-read .sk-stat:first-child{background:#105bdc}
+  .sk-read .sk-stat span{font-weight:650;font-size:12px}
+  .sk-read .sk-stat b{font-size:clamp(18px,5vw,34px);letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .sk-read .sk-lines{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .sk-read .sk-graph{font-size:13px;font-variant-numeric:tabular-nums}
+  .sk-read .sk-line{display:grid;grid-template-columns:1fr 54px minmax(100px,auto);gap:7px;padding:11px 0 5px;align-items:center}
+  .sk-read .sk-line>*:nth-child(2),.sk-read .sk-line>*:nth-child(3){text-align:right}
+  .sk-read .sk-line:first-child{color:#696863;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+  .sk-read .sk-track{grid-column:1/-1;height:8px;background:#eceff4;border-radius:5px;overflow:hidden}
+  .sk-read .sk-track i{display:block;height:100%;background:#88aeec;border-radius:5px}
+  .sk-read .sk-line:nth-child(2) i{background:#176bff}
+  .sk-read .sk-line:nth-child(2){color:#1056bc}
+  .sk-read .sk-row{border-top:1px solid var(--line);padding:12px 0;font-size:14px;font-variant-numeric:tabular-nums}
+  .sk-read .sk-row span{flex:1}
+  .sk-read .sk-row small{font-weight:700;color:#2059a6}
+  .sk-read .sk-list h3{font-size:13px;margin:20px 0 6px}
+  .sk-read .sk-list a{font-weight:700;color:#165fc4}
+  @media(max-width:940px){.sk-read .admin-shell,.sk-read .sk-lines{grid-template-columns:minmax(0,1fr)}.sk-read .sk-lines{gap:0}.sk-read .sidebar{flex-direction:row;overflow-x:auto}.sk-read .sidebar .nav{white-space:nowrap;flex-shrink:0}.sk-read .admin-main{padding:14px 12px 40px}.sk-read .sk-grid{gap:8px}.sk-read .sk-stat{padding:13px 10px}}
+  </style>
+  <div class="sk-meta"><span id="sk-stamp">Booklink · Read only</span><button id="sk-reload">Refresh ↻</button></div>
+  <section class="view" data-page="today">
+    <h1>Business performance</h1>
+    <div class="sk-grid"><div class="sk-stat"><span>Net sales today</span><b id="sk-day">…</b></div><div class="sk-stat"><span>Month to date</span><b id="sk-month">…</b></div></div>
+    <div class="sk-lines">
+      <section class="panel"><h2>Weekly performance</h2><p>Sunday to Saturday · current week in progress</p><div class="sk-graph" id="sk-weeks">Loading weeks…</div></section>
+      <section class="panel"><h2>Monthly totals</h2><p>Calendar months · current month to date</p><div class="sk-graph" id="sk-months">Loading months…</div></section>
+    </div>
+    <p class="sk-note">Bars show net sales by payment date. Rides count booked seats by class date, including advance bookings in the current week. A dash means Booklink has no usable figure.</p>
+    <section class="panel"><h2>Next 7 days</h2><div id="sk-next" class="sk-list">Checking classes…</div></section>
+  </section>
+  <section class="view" data-page="analytics"><h1>Monthly analytics</h1><div id="sk-detail">Loading sales…</div></section>
+  <section class="view" data-page="rota"><h1>Classes & instructors</h1><div class="panel sk-list" id="sk-schedule">Checking classes…</div></section>
+  <section class="view" data-page="integration"><h1>Booklink sync</h1><div class="panel"><h2>Direct Booklink reports</h2><p id="sk-source">Checking connection…</p><p>The studio database is disconnected. Webhook storage, roster changes, attendance, payroll and membership records require that connection.</p><a href="https://app.booklink.co.za">Open Booklink ↗</a></div></section>
+  <p class="sk-note">Read only · Reconnect the studio database for roster editing, attendance, pay and memberships.</p>`;
+  showView(Object.hasOwn(pages,requestedView())?requestedView():"today");
+  qsa(".nav[data-view]").forEach(n=>n.onclick=()=>{showView(n.dataset.view);window.scrollTo(0,0)});
+  $("#sk-reload").onclick=()=>location.reload();
   document.body.classList.remove("admin-auth-locked");
-  const value=n=>Number.isFinite(n)?n.toLocaleString("en-ZA",{style:"currency",currency:"ZAR"}):"Unavailable";
-  api("/api/admin/booklink-summary").then(s=>{
-    el("sales").textContent=value(s.todayNet);el("month").textContent=value(s.monthNet);
-  }).catch(()=>{el("sales").textContent=el("month").textContent="Unavailable"});
-  fetch(API+"/api/public/classes?days=14",{cache:"no-store",signal:AbortSignal.timeout(15000)})
-    .then(r=>{if(!r.ok)throw Error();return r.json()}).then(({classes})=>{
-      const future=classes.filter(c=>Date.parse(c.date+"T"+c.time+":00+02:00")>Date.now());
-      let day="";
-      el("list").innerHTML=future.map(c=>{
-        const title=day!==c.date?"<h2>"+esc(dateLabel(c.date))+"</h2>":"";
-        day=c.date;
-        return title+'<div class="row"><b>'+esc(c.time)+'</b><span>'+esc(c.instructor||c.class_label)+'</span><small>'+esc(c.booked)+' / '+esc(c.capacity)+' booked</small></div>';
-      }).join("")||"No upcoming classes in the next 14 days.";
-      el("stamp").textContent="Checked "+new Date().toLocaleTimeString("en-ZA",{timeZone:"Africa/Johannesburg"})+" SAST";
-    }).catch(()=>{el("list").textContent="Booklink schedule unavailable. Please refresh."});
+  const cash=n=>Number.isFinite(n)?'R '+n.toLocaleString('en-ZA',{maximumFractionDigits:2,minimumFractionDigits:Number.isInteger(n)?0:2}):'—';
+  const monthName=d=>new Date(d+'T12:00Z').toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
+  const graph=(rows,monthly)=>{
+    const peak=Math.max(1,...rows.map(r=>Math.abs(r.sales?.net||0)));
+    return '<div class="sk-line"><span>'+(monthly?'Month':'Week ending')+'</span><span>Rides</span><span>Net sales</span></div>'+[...rows].reverse().map(r=>{
+      const net=r.sales?.net, label=monthly?monthName(r.start).split(' ')[0]:dateLabel(addDays(r.start,6)).replace(/^SAT,? /,'');
+      return '<div class="sk-line"><b>'+esc(label)+'</b><span>'+esc(r.rides??'—')+'</span><b>'+cash(net)+'</b><div class="sk-track"><i style="width:'+Math.abs((net||0)*100/peak)+'%;'+(net<0?'background:#b52c20':'')+'"></i></div></div>';
+    }).join('');
+  };
+  const line=(name,value)=>'<div class="sk-row"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
+  const sales=api('/api/admin/booklink-summary').then(s=>{
+    $("#sk-day").textContent=cash(s.todayNet);$("#sk-month").textContent=cash(s.monthNet);
+    return Number.isFinite(s.monthNet);
+  }).catch(()=>{$("#sk-day").textContent=$("#sk-month").textContent="—";return false});
+  api('/api/admin/booklink-trends').then(({weeks,months})=>{
+    $("#sk-weeks").innerHTML=graph(weeks,false);
+    $("#sk-months").innerHTML=graph(months,true);
+    $("#sk-detail").innerHTML=[...months].reverse().map(m=>'<section class="panel"><h2>'+esc(monthName(m.start))+'</h2>'+line('Net sales',cash(m.sales?.net))+line('Single bookings',cash(m.sales?.bookings))+line('Packages',cash(m.sales?.packages))+line('Programmes',cash(m.sales?.programmes))+line('Refunds',cash(m.sales?.refunds))+line('Transactions',m.sales?.transactions??'—')+line('Booked rides',m.rides??'—')+'</section>').join('');
+  }).catch(()=>{$("#sk-weeks").textContent=$("#sk-months").textContent=$("#sk-detail").textContent='Reports unavailable. Refresh to retry.'});
+  const schedule=fetch(API+'/api/public/classes?days=15',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>r.json()).then(({classes})=>{
+    const future=classes.filter(c=>Date.parse(c.date+'T'+c.time+':00+02:00')>Date.now());
+    function list(rows){
+      let last='';
+      return '<p>'+rows.length+' classes · '+rows.reduce((a,c)=>a+c.booked,0)+' booked seats</p>'+rows.map(c=>{
+        const heading=c.date===last?'':'<h3>'+esc(dateLabel(c.date))+'</h3>';last=c.date;
+        return heading+'<div class="sk-row"><b>'+esc(c.time)+'</b><span>'+esc(c.instructor||c.class_label)+'</span><small>'+esc(c.booked)+' / '+esc(c.capacity)+' booked</small></div>';
+      }).join('')+'<a href="/instructors">Instructor schedule →</a>';
+    }
+    $("#sk-next").innerHTML=list(future.filter(c=>c.date<addDays(today(),7)));
+    $("#sk-schedule").innerHTML=list(future);
+    return true;
+  }).catch(()=>{$("#sk-next").textContent=$("#sk-schedule").textContent='Class schedule unavailable.';return false});
+  Promise.all([sales,schedule]).then(([a,b])=>{
+    $("#sk-source").textContent='Monthly sales '+(a?'connected':'unavailable')+' · Schedule '+(b?'connected':'unavailable');
+    $("#sk-stamp").textContent='Read only · Checked '+new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Johannesburg'})+' SAST';
+  });
 }
-
 async function boot(){
   const next="management.html"+(requestedView()!=="today"?"?view="+encodeURIComponent(requestedView()):"");
   if(!TOKEN){
