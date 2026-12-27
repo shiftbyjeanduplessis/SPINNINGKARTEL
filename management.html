@@ -307,7 +307,7 @@
 
 <div id="toast" class="toast"></div>
 <script src="config.js?v=20261227-timetable"></script>
-<script src="management.js?v=20261227-timetable"></script>
+<script src="management.js?v=20261227-access"></script>
 <script>
 (function(){
 const el=id=>document.getElementById(id), opening="2026-10-04";
@@ -386,7 +386,7 @@ function render(){
  }
  el("bpMonth").value=today().slice(0,7);el("bpMonth").onchange=()=>{if(loaded)renderMonthly();};el("bpPeriod").onchange=()=>{if(loaded)render();};el("bpRefresh").onclick=load;
  el("bpExport").onclick=()=>{const lines=["week_start,week_end,booked_seats,booklink_net_sales_zar",...rows.filter(w=>w.week_start<=currentBookingWeek()).map(w=>[w.week_start,addDays(w.week_start,6),count(w),w.income??""].join(","))];const url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="spinning-kartel-weekly.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- if(TOKEN)load();
+ window.addEventListener("studio-ready",load,{once:true});
 })();
 </script>
 </body>
