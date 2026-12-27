@@ -28,8 +28,8 @@ window.studioTimetable = (() => {
     }));
   }
   const normal='05:30 08:00 17:00';
-  day('2026-12-28',normal,['Robbie','Tammy','Tammy'],[10,7,6]);
-  day('2026-12-29',normal,['Demi','Tammy','Tammy'],[9,14,7]);
+  day('2026-12-28',normal,['Demi','Tammy','Tammy'],[10,7,6]);
+  day('2026-12-29',normal,['Robbie','Tammy','Tammy'],[9,14,7]);
   day('2026-12-30',normal,['Tammy','Tammy','Demi'],[15,8,5]);
   day('2026-12-31','05:30 08:00',['Robbie','Tammy'],[14,9]);
   day('2027-01-03','17:00',['Tammy'],[10]);
