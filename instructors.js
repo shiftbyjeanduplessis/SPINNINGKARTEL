@@ -61,15 +61,15 @@ function esc(s){
   return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
 function card(c){
-  if(c.snapshot && c.booked==null)return '<article class="class-card"><div class="time">'+esc(c.time)+'</div><div class="details">'+esc(rideName(c.time))+'</div><div class="count">—</div></article>';
+  const countAvailable=c.booked!=null;
   const booked=Math.max(0,Number(c.booked||0));
   const cap=Math.max(1,Number(c.capacity||16));
-  const s=classState(c);
+  const s=countAvailable?classState(c):"";
   const instructor=(c.instructor&&c.instructor!=="Instructor TBC")?c.instructor:"";
   return '<article class="class-card '+s+'">'+
     '<div class="time">'+esc(c.time)+'</div>'+
     '<div class="details"><strong>'+esc(c.class_label||rideName(c.time))+'</strong>'+(instructor?'<span>'+esc(instructor)+(c.instructor_note?' · '+esc(c.instructor_note):'')+'</span>':'')+'</div>'+
-    '<div class="count"><strong>'+booked+' / '+cap+'</strong><span class="'+s+'">'+statusLabel(c)+'</span></div>'+
+    '<div class="count">'+(countAvailable?'<strong>'+booked+' / '+cap+'</strong><span class="'+s+'">'+statusLabel(c)+'</span>':'—')+'</div>'+
   '</article>';
 }
 function render(rows,start){
